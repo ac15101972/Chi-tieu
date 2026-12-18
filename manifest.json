@@ -1,0 +1,18 @@
+{
+  "name": "Tổng hợp chi tiêu của B. Thủy",
+  "short_name": "Chi tiêu B. Thủy",
+  "description": "Ghi chép chi tiêu hàng ngày bằng giọng nói tiếng Việt và tổng hợp theo tháng.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#0f766e",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
