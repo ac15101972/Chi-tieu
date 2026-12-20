@@ -1,9 +1,10 @@
-const CACHE_NAME = 'chi-tieu-b-thuy-v6';
+const CACHE_NAME = 'chi-tieu-b-thuy-v6-bg';
 const ASSETS = [
   './',
   './index.html',
   './manifest.json',
-  './icon.svg'
+  './icon.svg',
+  './bg.jpg'
 ];
 
 self.addEventListener('install', event => {

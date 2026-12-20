@@ -1,7 +1,7 @@
 {
   "name": "Tổng hợp chi tiêu của B. Thủy",
   "short_name": "Chi tiêu B. Thủy",
-  "start_url": "./index.html?v=6",
+  "start_url": "./index.html?v=6-bg",
   "scope": "./",
   "display": "standalone",
   "background_color": "#0f766e",

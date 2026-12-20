@@ -23,10 +23,12 @@
       --radius: 16px;
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-    body {
+        body {
       margin: 0;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      background: #f1f5f9;
+      background:
+        linear-gradient(rgba(241, 245, 249, 0.88), rgba(241, 245, 249, 0.88)),
+        url("./bg.jpg") center / cover fixed no-repeat;
       color: var(--text);
       padding-bottom: 40px;
     }
@@ -360,7 +362,7 @@
   </div>
 
 <script>
-const STORAGE_KEY = 'chi_tieu_b_thuy_v6';
+const STORAGE_KEY = 'chi_tieu_b_thuy_v6_bg';
 const CATEGORIES = ['Ăn uống', 'Đi lại / Xăng xe', 'Chợ / Siêu thị', 'Điện / Nước / Net', 'Sức khỏe / Thuốc', 'Mua sắm', 'Khác'];
 
 let data = [];
@@ -482,7 +484,7 @@ function init() {
   initVoice();
   render();
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('./sw.js?v=6').catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=6-bg').catch(() => {});
   }
 }
 
