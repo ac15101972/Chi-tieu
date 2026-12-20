@@ -3,21 +3,19 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#0f766e" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <meta name="apple-mobile-web-app-title" content="Chi tiêu B. Thủy" />
   <title>Tổng hợp chi tiêu của B. Thủy</title>
-  <link rel="manifest" href="./manifest.json" />
-  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
-  <link rel="apple-touch-icon" href="./icon.svg" />
+  <meta name="theme-color" content="#0f766e" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" href="icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="icon.svg" />
+  <!-- Thư viện OCR tiếng Việt miễn phí chạy trên trình duyệt -->
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <style>
     :root {
       --primary: #0f766e;
       --primary-dark: #115e59;
       --primary-light: #ccfbf1;
-      --accent: #0284c7;
-      --bg: #f8fafc;
+      --bg: #f0fdfa;
       --card: #ffffff;
       --text: #0f172a;
       --muted: #64748b;
@@ -28,1039 +26,773 @@
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     body {
       margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: var(--bg);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: #f1f5f9;
       color: var(--text);
       padding-bottom: 40px;
     }
-    .app-header {
-      background: linear-gradient(135deg, var(--primary), #0d9488);
+    .header {
+      background: linear-gradient(135deg, #0f766e 0%, #0d9488 100%);
       color: #fff;
-      padding: 20px 16px 26px;
+      padding: 20px 16px 24px;
       border-bottom-left-radius: 24px;
       border-bottom-right-radius: 24px;
+      box-shadow: 0 4px 12px rgba(15, 118, 110, 0.2);
     }
-    .header-inner {
-      max-width: 600px;
-      margin: 0 auto;
-    }
-    .header-title-block {
-      width: 100%;
-      margin-bottom: 12px;
-    }
-    .header-title-block h1 {
-      margin: 0;
-      font-size: 22px;
-      font-weight: 700;
-      line-height: 1.25;
-    }
-    .header-subtitle {
-      margin: 4px 0 0;
-      font-size: 13px;
-      opacity: 0.92;
-      line-height: 1.35;
-    }
+    .header h1 { margin: 0 0 4px; font-size: 22px; font-weight: 700; }
+    .header .sub { margin: 0 0 14px; font-size: 13px; opacity: 0.9; }
     .month-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
       margin-bottom: 14px;
-    }
-    .month-label {
-      font-size: 13px;
-      opacity: 0.92;
-      white-space: nowrap;
-    }
-    .month-picker {
-      background: rgba(255,255,255,0.2);
-      border: 1px solid rgba(255,255,255,0.35);
-      color: #fff;
-      border-radius: 10px;
-      padding: 6px 10px;
       font-size: 14px;
-      width: auto;
     }
-    .summary-grid {
+    .month-row input[type="month"] {
+      background: rgba(255,255,255,0.18);
+      border: 1px solid rgba(255,255,255,0.4);
+      color: #fff;
+      padding: 6px 10px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .stats {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 10px;
     }
-    .summary-box {
+    .stat-card {
       background: rgba(255,255,255,0.16);
       border-radius: 14px;
       padding: 12px;
+      backdrop-filter: blur(4px);
     }
-    .summary-box .label { font-size: 12px; opacity: 0.9; }
-    .summary-box .value { font-size: 19px; font-weight: 700; margin-top: 4px; }
-    .container {
-      max-width: 600px;
-      margin: -14px auto 0;
-      padding: 0 14px;
+    .stat-card .label { font-size: 12px; opacity: 0.9; margin-bottom: 4px; }
+    .stat-card .val { font-size: 20px; font-weight: 700; }
+    .quick-days {
+      display: flex;
+      gap: 8px;
+      margin-top: 12px;
     }
+    .q-btn {
+      flex: 1;
+      border: 1px solid rgba(255,255,255,0.35);
+      background: rgba(255,255,255,0.12);
+      color: #fff;
+      padding: 6px 4px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .q-btn.active {
+      background: #fff;
+      color: var(--primary);
+    }
+    .container { padding: 14px; max-width: 600px; margin: 0 auto; }
     .card {
       background: var(--card);
       border-radius: var(--radius);
       padding: 16px;
-      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
       margin-bottom: 14px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
       border: 1px solid var(--border);
     }
-    .card-title {
-      font-size: 15px;
-      font-weight: 700;
+    .card h2 {
       margin: 0 0 12px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-    .mic-btn {
-      width: 100%;
-      padding: 14px;
-      border: none;
-      border-radius: 14px;
-      background: var(--primary);
-      color: #fff;
       font-size: 16px;
-      font-weight: 600;
+      font-weight: 700;
       display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .btn {
+      display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 8px;
-      cursor: pointer;
-    }
-    .mic-btn.recording {
-      background: var(--danger);
-      animation: pulse 1.2s infinite;
-    }
-    @keyframes pulse {
-      0% { opacity: 1; }
-      50% { opacity: 0.8; }
-      100% { opacity: 1; }
-    }
-    .hint {
-      font-size: 12px;
-      color: var(--muted);
-      margin: 8px 0 10px;
-      line-height: 1.4;
-    }
-    textarea, input, select {
-      width: 100%;
-      padding: 10px 12px;
-      border: 1px solid var(--border);
+      gap: 6px;
+      border: none;
       border-radius: 12px;
-      font-size: 15px;
+      padding: 12px 14px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.15s;
+    }
+    .btn:active { opacity: 0.85; }
+    .btn-primary { background: var(--primary); color: #fff; width: 100%; }
+    .btn-primary.listening { background: #dc2626; animation: pulse 1.2s infinite; }
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(0.98); }
+    }
+    .btn-ocr {
+      background: #0284c7;
+      color: #fff;
+      width: 100%;
+      margin-top: 8px;
+    }
+    .btn-ocr:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-outline {
+      background: #f8fafc;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn-sm { padding: 7px 10px; font-size: 12px; border-radius: 8px; }
+    .hint { font-size: 12px; color: var(--muted); margin: 8px 0; line-height: 1.4; }
+    textarea, input[type="text"], input[type="number"], input[type="date"], select {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 14px;
       font-family: inherit;
       background: #fff;
       color: var(--text);
     }
-    textarea { min-height: 68px; resize: vertical; }
-    .btn-row {
-      display: flex;
-      gap: 8px;
-      margin-top: 10px;
+    textarea { min-height: 76px; resize: vertical; }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+    .status { font-size: 12px; color: var(--primary-dark); margin-top: 8px; min-height: 18px; }
+    .ocr-progress {
+      margin-top: 8px;
+      background: #e0f2fe;
+      color: #0369a1;
+      padding: 8px 10px;
+      border-radius: 10px;
+      font-size: 12px;
+      display: none;
     }
-    .btn {
-      flex: 1;
-      padding: 11px 12px;
-      border-radius: 12px;
-      border: 1px solid var(--border);
-      background: #f1f5f9;
-      color: var(--text);
-      font-weight: 600;
-      font-size: 14px;
+    /* Khung xem lại trước khi lưu */
+    .review-box {
+      border: 2px solid #0284c7;
+      background: #f0f9ff;
+    }
+    .review-item {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr auto;
+      gap: 6px;
+      align-items: center;
+      background: #fff;
+      padding: 8px;
+      border-radius: 10px;
+      margin-bottom: 8px;
+      border: 1px solid #bae6fd;
+    }
+    .review-item input { padding: 7px 8px; font-size: 13px; }
+    .review-meta {
+      grid-column: 1 / -1;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-top: 4px;
+    }
+    .del-btn {
+      background: #fee2e2;
+      color: var(--danger);
+      border: none;
+      border-radius: 8px;
+      padding: 7px 9px;
+      font-weight: 700;
       cursor: pointer;
     }
-    .btn-primary {
-      background: var(--primary);
-      color: #fff;
-      border-color: var(--primary);
-    }
-    .btn-sm {
-      padding: 6px 10px;
-      font-size: 12px;
-      border-radius: 8px;
-      flex: none;
-    }
-    .preview-item {
-      display: grid;
-      grid-template-columns: 1fr 110px;
-      gap: 6px;
-      padding: 10px;
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      margin-bottom: 8px;
-      background: #f8fafc;
-    }
-    .preview-item-bottom {
-      grid-column: 1 / -1;
-      display: flex;
-      gap: 6px;
-    }
-    .cat-bar { margin-bottom: 10px; }
-    .cat-bar-top {
-      display: flex;
-      justify-content: space-between;
-      font-size: 13px;
-      margin-bottom: 4px;
-    }
-    .bar-bg {
-      height: 8px;
-      background: #e2e8f0;
-      border-radius: 99px;
-      overflow: hidden;
-    }
-    .bar-fill {
-      height: 100%;
-      background: var(--primary);
-      border-radius: 99px;
-    }
-    .day-group { margin-bottom: 12px; }
-    .day-header {
-      display: flex;
-      justify-content: space-between;
-      font-size: 13px;
-      font-weight: 700;
-      color: var(--muted);
-      padding: 4px 2px;
-      border-bottom: 1px dashed var(--border);
-      margin-bottom: 6px;
-    }
-    .tx-row {
+    /* Danh mục & lịch sử */
+    .cat-row {
       display: flex;
       justify-content: space-between;
       align-items: center;
       padding: 8px 0;
-      border-bottom: 1px solid #f1f5f9;
-      gap: 8px;
-    }
-    .tx-info { flex: 1; min-width: 0; }
-    .tx-name { font-size: 14px; font-weight: 600; }
-    .tx-cat {
-      display: inline-block;
-      font-size: 11px;
-      background: var(--primary-light);
-      color: var(--primary-dark);
-      padding: 2px 7px;
-      border-radius: 99px;
-      margin-top: 2px;
-    }
-    .tx-right { text-align: right; }
-    .tx-amount { font-size: 14px; font-weight: 700; color: var(--text); }
-    .tx-del {
-      background: none;
-      border: none;
-      color: var(--danger);
-      font-size: 12px;
-      padding: 2px 0 0;
-      cursor: pointer;
-    }
-    .empty {
-      text-align: center;
-      color: var(--muted);
+      border-bottom: 1px dashed var(--border);
       font-size: 14px;
-      padding: 18px 0;
     }
-    .status-msg {
-      font-size: 13px;
-      color: var(--primary-dark);
-      margin-top: 8px;
-      min-height: 18px;
-    }
-    .hidden { display: none; }
-    .manual-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-      margin-bottom: 8px;
-    }
-    /* Auto backup box */
-    .backup-box {
-      background: #f8fafc;
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 12px;
-      margin-bottom: 12px;
-    }
-    .toggle-row {
+    .cat-row:last-child { border-bottom: none; }
+    .day-group { margin-bottom: 14px; }
+    .day-header {
       display: flex;
-      align-items: center;
       justify-content: space-between;
-      gap: 10px;
-      font-size: 13px;
-      margin-bottom: 8px;
-    }
-    .toggle-row input[type="checkbox"] {
-      width: 18px;
-      height: 18px;
-      accent-color: var(--primary);
-      flex: none;
-    }
-    .backup-meta {
-      font-size: 12px;
-      color: var(--muted);
-      margin-top: 6px;
-      line-height: 1.4;
-    }
-    /* 12-month chart */
-    .chart-scroll {
-      overflow-x: auto;
-      -webkit-overflow-scrolling: touch;
-      padding-bottom: 6px;
-    }
-    .chart-svg {
-      display: block;
-      min-width: 480px;
-      width: 100%;
-      height: 210px;
-    }
-    .chart-bar {
-      cursor: pointer;
-      transition: opacity 0.15s ease;
-    }
-    .chart-bar:hover { opacity: 0.85; }
-    .chart-tooltip {
-      font-size: 13px;
-      color: var(--primary-dark);
-      background: #f0fdfa;
-      border: 1px solid #99f6e4;
-      border-radius: 10px;
-      padding: 8px 10px;
-      margin-top: 8px;
-      text-align: center;
-    }
-    .chart-stats {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-      margin-top: 10px;
-    }
-    .stat-mini {
       background: #f8fafc;
-      border: 1px solid var(--border);
-      border-radius: 10px;
       padding: 8px 10px;
-      font-size: 12px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--primary-dark);
+      margin-bottom: 6px;
     }
-    .stat-mini .s-label { color: var(--muted); }
-    .stat-mini .s-val { font-size: 14px; font-weight: 700; margin-top: 2px; color: var(--text); }
+    .tx-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 4px;
+      border-bottom: 1px solid #f1f5f9;
+      font-size: 14px;
+      gap: 8px;
+    }
+    .tx-left { flex: 1; }
+    .tx-cat { font-size: 11px; color: var(--muted); }
+    .tx-amt { font-weight: 700; white-space: nowrap; }
+    .empty { text-align: center; color: var(--muted); font-size: 13px; padding: 14px 0; }
+    .chart-wrap {
+      display: flex;
+      align-items: flex-end;
+      gap: 6px;
+      height: 110px;
+      padding-top: 10px;
+    }
+    .bar-col {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      height: 100%;
+      justify-content: flex-end;
+    }
+    .bar {
+      width: 100%;
+      background: var(--primary);
+      border-radius: 4px 4px 0 0;
+      min-height: 2px;
+      transition: height 0.2s;
+    }
+    .bar-lbl { font-size: 10px; color: var(--muted); margin-top: 4px; }
   </style>
 </head>
 <body>
-  <header class="app-header">
-    <div class="header-inner">
-      <div class="header-title-block">
-        <h1>Tổng hợp chi tiêu của B. Thủy</h1>
-        <p class="header-subtitle">Đọc cuối ngày bằng giọng nói · Tự tổng hợp theo tháng</p>
+
+  <div class="header">
+    <h1>Tổng hợp chi tiêu của B. Thủy</h1>
+    <p class="sub">Đọc giọng nói · Chụp ảnh bill OCR · Tự tổng hợp theo tháng</p>
+    <div class="month-row">
+      <span>Tháng đang xem</span>
+      <input type="month" id="monthPicker" />
+    </div>
+    <div class="stats">
+      <div class="stat-card">
+        <div class="label">Tổng chi tháng</div>
+        <div class="val" id="monthTotal">0 đ</div>
       </div>
-      <div class="month-row">
-        <span class="month-label">Tháng đang xem</span>
-        <input type="month" id="monthPicker" class="month-picker" />
-      </div>
-      <div class="summary-grid">
-        <div class="summary-box">
-          <div class="label">Tổng chi tháng</div>
-          <div class="value" id="monthTotal">0 đ</div>
-        </div>
-        <div class="summary-box">
-          <div class="label">Hôm nay</div>
-          <div class="value" id="todayTotal">0 đ</div>
-        </div>
+      <div class="stat-card">
+        <div class="label" id="selectedDayLabel">Hôm nay</div>
+        <div class="val" id="selectedDayTotal">0 đ</div>
       </div>
     </div>
-  </header>
+    <div class="quick-days">
+      <button class="q-btn active" id="btnToday" onclick="selectQuickDay(0)">Hôm nay</button>
+      <button class="q-btn" id="btnYesterday" onclick="selectQuickDay(1)">Hôm qua</button>
+      <button class="q-btn" id="btnTwoDaysAgo" onclick="selectQuickDay(2)">Hôm kia</button>
+    </div>
+  </div>
 
-  <main class="container">
-    <section class="card">
-      <div class="card-title">
-        <span>Nhập nhanh bằng giọng nói</span>
-      </div>
-      <button id="micBtn" class="mic-btn" type="button">
-        <span>🎤</span> <span id="micLabel">Bấm để đọc chi tiêu cuối ngày</span>
-      </button>
-      <div class="hint">
-        Sau khi đọc xong, nội dung sẽ tự hiện thành chữ bên dưới. Ví dụ: <i>"ăn sáng 35 nghìn, đổ xăng 50k, đi siêu thị 250 nghìn, tiền điện 1 triệu 2"</i>
-      </div>
-      <textarea id="speechInput" placeholder="Nội dung bạn đọc sẽ hiện ở đây (hoặc gõ tay vào đây)..."></textarea>
-      <div class="btn-row">
-        <button id="parseBtn" class="btn btn-primary" type="button">Tách khoản chi</button>
-        <button id="clearTextBtn" class="btn" type="button">Xóa ô</button>
-      </div>
-      <div id="statusMsg" class="status-msg"></div>
-    </section>
+  <div class="container">
+    <!-- Nhập nhanh: Giọng nói + Chụp bill OCR -->
+    <div class="card">
+      <h2>Nhập nhanh bằng giọng nói &amp; Chụp bill</h2>
+      <button class="btn btn-primary" id="micBtn">🎤 Bấm để đọc chi tiêu cuối ngày</button>
+      <button class="btn btn-ocr" id="ocrBtn">📷 Chụp ảnh bill (Tự đọc chữ miễn phí)</button>
+      <input type="file" id="billInput" accept="image/*" capture="environment" style="display:none" />
+      <div class="ocr-progress" id="ocrProgress"></div>
 
-    <section id="previewCard" class="card hidden">
-      <div class="card-title">
+      <p class="hint">
+        Sau khi đọc hoặc chụp bill, nội dung sẽ hiện bên dưới. Bấm <b>Tách khoản chi</b> để kiểm tra trong khung xem lại trước khi lưu.
+      </p>
+      <textarea id="voiceText" placeholder="Nội dung bạn đọc hoặc chữ từ bill sẽ hiện ở đây (hoặc gõ tay vào đây)..."></textarea>
+      <div class="row-2">
+        <button class="btn btn-primary" id="parseBtn">Tách khoản chi</button>
+        <button class="btn btn-outline" id="clearTextBtn">Xóa ô</button>
+      </div>
+      <div class="status" id="statusMsg"></div>
+    </div>
+
+    <!-- Khung xem lại trước khi lưu -->
+    <div class="card review-box" id="reviewCard" style="display:none;">
+      <h2>
         <span>Xem lại trước khi lưu</span>
-        <input type="date" id="txDate" style="width:auto; padding:5px 8px; font-size:13px;" />
+        <span id="reviewCount" style="font-size:12px; color:#0284c7;">0 khoản</span>
+      </h2>
+      <p class="hint" style="margin-top:0;">Kiểm tra lại tên món, số tiền và ngày (OCR hoặc giọng nói có thể đọc lệch dấu). Sửa xong mới bấm <b>Lưu tất cả</b>.</p>
+      <div id="reviewList"></div>
+      <div class="row-2">
+        <button class="btn btn-primary" id="saveAllBtn">Lưu tất cả</button>
+        <button class="btn btn-outline" id="cancelReviewBtn">Hủy</button>
       </div>
-      <div id="previewList"></div>
-      <div class="btn-row">
-        <button id="savePreviewBtn" class="btn btn-primary" type="button">Lưu tất cả</button>
-        <button id="cancelPreviewBtn" class="btn" type="button">Hủy</button>
-      </div>
-    </section>
+    </div>
 
-    <section class="card">
-      <div class="card-title"><span>Thêm thủ công</span></div>
-      <div class="manual-grid">
-        <input id="manualName" type="text" placeholder="Nội dung (vd: Cà phê)" />
-        <input id="manualAmount" type="number" inputmode="numeric" placeholder="Số tiền (đ)" />
+    <!-- Thêm thủ công -->
+    <div class="card">
+      <h2>Thêm thủ công</h2>
+      <div class="row-2" style="margin-top:0;">
+        <input type="text" id="mNote" placeholder="Nội dung (vd: Cà phê)" />
+        <input type="number" id="mAmount" placeholder="Số tiền (đ)" inputmode="numeric" />
       </div>
-      <div class="manual-grid">
-        <select id="manualCat"></select>
-        <button id="manualAddBtn" class="btn btn-primary" type="button">Thêm khoản chi</button>
+      <div class="row-2">
+        <select id="mCategory"></select>
+        <input type="date" id="mDate" />
       </div>
-    </section>
+      <button class="btn btn-primary" id="addManualBtn" style="margin-top:10px;">Thêm khoản chi</button>
+    </div>
 
-    <section class="card">
-      <div class="card-title"><span>Tổng hợp theo danh mục</span></div>
-      <div id="categorySummary"></div>
-    </section>
+    <!-- Tổng hợp theo danh mục -->
+    <div class="card">
+      <h2>Tổng hợp theo danh mục</h2>
+      <div id="catSummary"></div>
+    </div>
 
-    <section class="card">
-      <div class="card-title">
+    <!-- Lịch sử tháng -->
+    <div class="card">
+      <h2>
         <span>Lịch sử tháng</span>
-        <div style="display:flex; gap:6px; flex-wrap:wrap;">
-          <button id="exportCsvBtn" class="btn btn-sm" type="button">CSV</button>
-          <button id="exportJsonBtn" class="btn btn-sm" type="button">Sao lưu</button>
-          <button id="importJsonBtn" class="btn btn-sm" type="button">Khôi phục</button>
-          <input type="file" id="importFile" accept=".json" class="hidden" />
-        </div>
-      </div>
-
-      <div class="backup-box">
-        <label class="toggle-row">
-          <span>Tự động sao lưu sau mỗi lần cập nhật</span>
-          <input type="checkbox" id="autoBackupToggle" checked />
-        </label>
-        <label class="toggle-row" style="margin-bottom:4px;">
-          <span>Tự động tải file JSON về máy khi cập nhật</span>
-          <input type="checkbox" id="autoDownloadToggle" checked />
-        </label>
-        <div class="backup-meta" id="backupStatusText">Chưa có bản tự động sao lưu nào.</div>
-        <div style="margin-top:8px;">
-          <button id="restoreAutoBackupBtn" class="btn btn-sm" type="button">Khôi phục từ bản tự động lưu</button>
-        </div>
-      </div>
-
+        <button class="btn btn-outline btn-sm" id="showAllMonthBtn" onclick="clearDayFilter()" style="display:none;">Xem cả tháng</button>
+      </h2>
       <div id="historyList"></div>
-    </section>
+    </div>
 
-    <section class="card">
-      <div class="card-title">
-        <span>Biểu đồ chi tiêu 12 tháng gần nhất</span>
+    <!-- Biểu đồ 12 tháng -->
+    <div class="card">
+      <h2>Xu hướng 12 tháng gần nhất</h2>
+      <div class="chart-wrap" id="trendChart"></div>
+    </div>
+
+    <!-- Sao lưu dữ liệu -->
+    <div class="card">
+      <h2>Sao lưu &amp; Khôi phục dữ liệu</h2>
+      <div class="row-2" style="margin-top:0;">
+        <button class="btn btn-outline" id="exportJsonBtn">Tải JSON sao lưu</button>
+        <button class="btn btn-outline" id="exportCsvBtn">Xuất Excel (CSV)</button>
       </div>
-      <div class="chart-scroll">
-        <svg id="twelveMonthChart" class="chart-svg" viewBox="0 0 560 210" aria-label="Biểu đồ chi tiêu 12 tháng gần nhất"></svg>
+      <div style="margin-top:8px;">
+        <button class="btn btn-outline" id="importJsonBtn" style="width:100%;">Khôi phục từ file JSON</button>
+        <input type="file" id="importFile" accept=".json,application/json" style="display:none" />
       </div>
-      <div class="chart-tooltip" id="chartTooltip">Chạm vào cột để xem số tiền chi tiết từng tháng</div>
-      <div class="chart-stats">
-        <div class="stat-mini">
-          <div class="s-label">Trung bình / tháng</div>
-          <div class="s-val" id="avgMonthVal">0 đ</div>
-        </div>
-        <div class="stat-mini">
-          <div class="s-label">Tháng chi cao nhất</div>
-          <div class="s-val" id="maxMonthVal">Chưa có</div>
-        </div>
-      </div>
-    </section>
-  </main>
+      <p class="hint">Dữ liệu lưu an toàn trên máy (localStorage). Nên thỉnh thoảng bấm Tải JSON sao lưu.</p>
+    </div>
+  </div>
 
-  <script>
-    const STORAGE_KEY = 'qlct_bthuy_transactions_v1';
-    const AUTO_BACKUP_KEY = 'qlct_bthuy_autobackup_v1';
-    const AUTO_BACKUP_SETTINGS_KEY = 'qlct_bthuy_autobackup_settings_v1';
-    const CATEGORIES = ['Ăn uống', 'Đi lại', 'Sinh hoạt', 'Mua sắm', 'Sức khỏe', 'Khác'];
+<script>
+const STORAGE_KEY = 'chi_tieu_b_thuy_v2';
+const CATEGORIES = ['Ăn uống', 'Đi lại / Xăng xe', 'Chợ / Siêu thị', 'Điện / Nước / Net', 'Sức khỏe / Thuốc', 'Mua sắm', 'Khác'];
 
-    const KEYWORDS = {
-      'Ăn uống': ['ăn', 'uống', 'cà phê', 'cafe', 'phở', 'bún', 'cơm', 'trà', 'sữa', 'bánh', 'chợ', 'siêu thị', 'rau', 'thịt', 'cá', 'hải sản', 'lẩu', 'nhậu'],
-      'Đi lại': ['xăng', 'gửi xe', 'grab', 'taxi', 'xe', 'sửa xe', 'thay nhớt', 'vé', 'cầu đường'],
-      'Sinh hoạt': ['điện', 'nước', 'internet', 'wifi', 'điện thoại', 'rác', 'gas', 'nhà', 'phí'],
-      'Mua sắm': ['mua', 'áo', 'quần', 'giày', 'dép', 'đồ', 'shopee', 'lazada', 'mỹ phẩm', 'gia dụng'],
-      'Sức khỏe': ['thuốc', 'khám', 'bác sĩ', 'bệnh viện', 'vitamin', 'bảo hiểm', 'nha khoa']
-    };
+let data = loadData();
+let pendingItems = [];
+let activeQuickDayOffset = 0; // 0: hôm nay, 1: hôm qua, 2: hôm kia
+let filterBySelectedDay = false;
 
-    const todayStr = new Date().toISOString().slice(0, 10);
-    const currentMonthStr = todayStr.slice(0, 7);
+const el = id => document.getElementById(id);
 
-    let transactions = loadTransactions();
-    let previewItems = [];
-    let recognition = null;
-    let isRecording = false;
-    let backupSettings = loadBackupSettings();
+function pad(n) { return String(n).padStart(2, '0'); }
+function toDateStr(d) {
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+function getOffsetDateStr(daysAgo) {
+  const d = new Date();
+  d.setDate(d.getDate() - daysAgo);
+  return toDateStr(d);
+}
+function formatVND(n) {
+  return Math.round(Number(n) || 0).toLocaleString('vi-VN') + ' đ';
+}
+function formatDateVN(iso) {
+  if (!iso || !iso.includes('-')) return iso;
+  const [y, m, d] = iso.split('-');
+  return `${d}/${m}/${y}`;
+}
+function loadData() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    return raw ? JSON.parse(raw) : [];
+  } catch { return []; }
+}
+function saveData() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+}
+function guessCategory(text) {
+  const t = text.toLowerCase();
+  if (/(ăn|cơm|phở|bún|bánh|cafe|cà phê|trà|nước|sáng|trưa|tối|lẩu|quán|bò|gà|heo|cá)/.test(t)) return 'Ăn uống';
+  if (/(xăng|grab|taxi|xe|gửi xe|vá|rửa xe|nhớt|bus)/.test(t)) return 'Đi lại / Xăng xe';
+  if (/(chợ|siêu thị|bách hóa|winmart|coop|rau|thịt|trứng|sữa|gạo|mì)/.test(t)) return 'Chợ / Siêu thị';
+  if (/(điện|nước|internet|wifi|mạng|điện thoại|gas|rác)/.test(t)) return 'Điện / Nước / Net';
+  if (/(thuốc|khám|bác sĩ|bệnh viện|y tế|vitamin)/.test(t)) return 'Sức khỏe / Thuốc';
+  if (/(áo|quần|giày|mỹ phẩm|shopee|lazada|tiki|mua)/.test(t)) return 'Mua sắm';
+  return 'Khác';
+}
 
-    const monthPicker = document.getElementById('monthPicker');
-    const txDateInput = document.getElementById('txDate');
-    const manualCat = document.getElementById('manualCat');
-    const micBtn = document.getElementById('micBtn');
-    const micLabel = document.getElementById('micLabel');
-    const speechInput = document.getElementById('speechInput');
-    const statusMsg = document.getElementById('statusMsg');
-    const autoBackupToggle = document.getElementById('autoBackupToggle');
-    const autoDownloadToggle = document.getElementById('autoDownloadToggle');
-    const backupStatusText = document.getElementById('backupStatusText');
+// Khởi tạo danh mục & ngày mặc định
+function init() {
+  el('mCategory').innerHTML = CATEGORIES.map(c => `<option value="${c}">${c}</option>`).join('');
+  const now = new Date();
+  el('monthPicker').value = `${now.getFullYear()}-${pad(now.getMonth() + 1)}`;
+  el('mDate').value = toDateStr(now);
 
-    monthPicker.value = currentMonthStr;
-    txDateInput.value = todayStr;
-    autoBackupToggle.checked = backupSettings.enabled;
-    autoDownloadToggle.checked = backupSettings.autoDownload;
+  el('monthPicker').addEventListener('change', () => {
+    filterBySelectedDay = false;
+    render();
+  });
+  el('addManualBtn').addEventListener('click', addManual);
+  el('parseBtn').addEventListener('click', () => parseTextToReview(el('voiceText').value));
+  el('clearTextBtn').addEventListener('click', () => { el('voiceText').value = ''; el('statusMsg').textContent = ''; });
+  el('saveAllBtn').addEventListener('click', saveReviewItems);
+  el('cancelReviewBtn').addEventListener('click', () => {
+    pendingItems = [];
+    el('reviewCard').style.display = 'none';
+  });
 
-    CATEGORIES.forEach(c => {
-      const opt = document.createElement('option');
-      opt.value = c;
-      opt.textContent = c;
-      manualCat.appendChild(opt);
+  // OCR Chụp ảnh bill
+  el('ocrBtn').addEventListener('click', () => el('billInput').click());
+  el('billInput').addEventListener('change', handleBillImage);
+
+  // Sao lưu / Khôi phục
+  el('exportJsonBtn').addEventListener('click', exportJSON);
+  el('exportCsvBtn').addEventListener('click', exportCSV);
+  el('importJsonBtn').addEventListener('click', () => el('importFile').click());
+  el('importFile').addEventListener('change', importJSON);
+
+  initVoice();
+  render();
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
+}
+
+function selectQuickDay(offset) {
+  activeQuickDayOffset = offset;
+  filterBySelectedDay = true;
+  const target = getOffsetDateStr(offset);
+  el('monthPicker').value = target.slice(0, 7);
+  el('mDate').value = target;
+  document.querySelectorAll('.q-btn').forEach(b => b.classList.remove('active'));
+  if (offset === 0) el('btnToday').classList.add('active');
+  if (offset === 1) el('btnYesterday').classList.add('active');
+  if (offset === 2) el('btnTwoDaysAgo').classList.add('active');
+  render();
+}
+function clearDayFilter() {
+  filterBySelectedDay = false;
+  render();
+}
+
+function addManual() {
+  const note = el('mNote').value.trim();
+  const amount = Number(el('mAmount').value);
+  const category = el('mCategory').value;
+  const date = el('mDate').value || getOffsetDateStr(0);
+  if (!note || !amount || amount <= 0) {
+    el('statusMsg').textContent = 'Vui lòng nhập nội dung và số tiền hợp lệ.';
+    return;
+  }
+  data.push({ id: Date.now() + Math.random(), date, note, amount, category });
+  saveData();
+  el('mNote').value = '';
+  el('mAmount').value = '';
+  el('statusMsg').textContent = `Đã lưu: ${note} (${formatVND(amount)}) ngày ${formatDateVN(date)}`;
+  render();
+}
+
+// Chuyển đổi số tiền tiếng Việt từ giọng nói & hóa đơn
+function parseMoneyToken(str) {
+  let s = str.toLowerCase().trim();
+  // Dạng "1 triệu 2" hoặc "1tr2"
+  let mTri = s.match(/(\d+)\s*(triệu|tr)\s*(\d+)?/);
+  if (mTri) {
+    let base = parseInt(mTri[1], 10) * 1000000;
+    if (mTri[3]) {
+      const dec = mTri[3];
+      base += parseInt(dec, 10) * Math.pow(10, 6 - dec.length);
+    }
+    return base;
+  }
+  // Dạng "50 nghìn", "50k", "50 ngàn"
+  let mK = s.match(/(\d+(?:[.,]\d+)?)\s*(k|nghìn|ngàn)/);
+  if (mK) {
+    return Math.round(parseFloat(mK[1].replace(',', '.')) * 1000);
+  }
+  // Dạng số trên hóa đơn: 125.000 hoặc 125,000 hoặc 125000
+  let numStr = s.replace(/[đ₫vnd\s]/g, '');
+  if (/^\d{1,3}([.,]\d{3})+$/.test(numStr)) {
+    return parseInt(numStr.replace(/[.,]/g, ''), 10);
+  }
+  if (/^\d{4,}$/.test(numStr)) {
+    return parseInt(numStr, 10);
+  }
+  if (/^\d{1,3}$/.test(numStr)) {
+    const val = parseInt(numStr, 10);
+    return val * 1000; // mặc định "35" -> 35.000đ
+  }
+  return 0;
+}
+
+function parseTextToReview(rawText, defaultDate) {
+  if (!rawText || !rawText.trim()) {
+    el('statusMsg').textContent = 'Chưa có nội dung để tách.';
+    return;
+  }
+  const dateStr = defaultDate || el('mDate').value || getOffsetDateStr(0);
+  // Tách theo xuống dòng, dấu phẩy, chấm phẩy
+  const parts = rawText.split(/[
+,;]+/).map(p => p.trim()).filter(Boolean);
+  const items = [];
+
+  for (const line of parts) {
+    // Bỏ qua các dòng tiêu đề/rác thường gặp trên bill
+    if (/^(cảm ơn|thank|hóa đơn|hoa don|địa chỉ|sđt|tel|ngày|ngay|thu ngân|giờ|mst|mã số|tiền khách|tiền thối|tổng cộng|thanh toán|tạm tính)/i.test(line)) {
+      continue;
+    }
+    const moneyMatch = line.match(/(\d+\s*(?:triệu|tr)\s*\d*|\d+(?:[.,]\d+)?\s*(?:k|nghìn|ngàn)|\d{1,3}(?:[.,]\d{3})+|\d{4,})\s*(?:đ|₫|vnd)?/i);
+    if (moneyMatch) {
+      const amount = parseMoneyToken(moneyMatch[0]);
+      if (amount >= 1000 && amount <= 500000000) {
+        let note = line.replace(moneyMatch[0], '').replace(/[-–:|]/g, ' ').replace(/\s+/g, ' ').trim();
+        if (!note) note = 'Khoản chi';
+        items.push({ note, amount, category: guessCategory(note), date: dateStr });
+      }
+    }
+  }
+
+  if (items.length === 0) {
+    el('statusMsg').textContent = 'Không tự tách được số tiền. Bạn kiểm tra lại chữ trong ô hoặc nhập thủ công.';
+    return;
+  }
+  pendingItems = items;
+  renderReview();
+  el('statusMsg').textContent = `Đã tách ${items.length} khoản. Vui lòng xem lại bên dưới trước khi lưu.`;
+}
+
+// Xử lý OCR bằng Tesseract.js (Tiếng Việt)
+async function handleBillImage(e) {
+  const file = e.target.files && e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+
+  const ocrBtn = el('ocrBtn');
+  const prog = el('ocrProgress');
+  ocrBtn.disabled = true;
+  prog.style.display = 'block';
+  prog.textContent = 'Đang khởi tạo bộ đọc tiếng Việt (lần đầu sẽ hơi lâu vài giây)...';
+
+  try {
+    const result = await Tesseract.recognize(file, 'vie', {
+      logger: m => {
+        if (m.status === 'recognizing text') {
+          const pct = Math.round((m.progress || 0) * 100);
+          prog.textContent = `Đang đọc chữ trên bill... ${pct}%`;
+        } else if (m.status === 'loading language traineddata') {
+          prog.textContent = `Đang tải dữ liệu tiếng Việt... ${Math.round((m.progress || 0) * 100)}%`;
+        }
+      }
     });
-
-    function loadTransactions() {
-      try {
-        return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
-      } catch {
-        return [];
-      }
+    const text = (result && result.data && result.data.text) ? result.data.text.trim() : '';
+    if (!text) {
+      prog.textContent = 'Không đọc được chữ từ ảnh. Hãy chụp rõ nét và đủ sáng hơn.';
+    } else {
+      el('voiceText').value = text;
+      prog.textContent = 'Đọc xong! Đang tách các khoản vào khung xem lại...';
+      parseTextToReview(text, el('mDate').value || getOffsetDateStr(0));
+      setTimeout(() => { prog.style.display = 'none'; }, 2500);
     }
+  } catch (err) {
+    prog.textContent = 'Lỗi khi đọc ảnh bill: ' + (err.message || err);
+  } finally {
+    ocrBtn.disabled = false;
+  }
+}
 
-    function loadBackupSettings() {
-      try {
-        const s = JSON.parse(localStorage.getItem(AUTO_BACKUP_SETTINGS_KEY) || '{}');
-        return {
-          enabled: s.enabled !== false,
-          autoDownload: s.autoDownload !== false
-        };
-      } catch {
-        return { enabled: true, autoDownload: true };
-      }
-    }
+function renderReview() {
+  if (pendingItems.length === 0) {
+    el('reviewCard').style.display = 'none';
+    return;
+  }
+  el('reviewCard').style.display = 'block';
+  el('reviewCount').textContent = `${pendingItems.length} khoản`;
+  el('reviewList').innerHTML = pendingItems.map((it, idx) => `
+    <div class="review-item">
+      <input type="text" value="${escapeHtml(it.note)}" onchange="pendingItems[${idx}].note=this.value" placeholder="Tên món" />
+      <input type="number" value="${it.amount}" onchange="pendingItems[${idx}].amount=Number(this.value)" inputmode="numeric" />
+      <button class="del-btn" onclick="removeReview(${idx})">✕</button>
+      <div class="review-meta">
+        <select onchange="pendingItems[${idx}].category=this.value">
+          ${CATEGORIES.map(c => `<option value="${c}" ${c === it.category ? 'selected' : ''}>${c}</option>`).join('')}
+        </select>
+        <input type="date" value="${it.date}" onchange="pendingItems[${idx}].date=this.value" />
+      </div>
+    </div>
+  `).join('');
+  el('reviewCard').scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
 
-    function saveBackupSettings() {
-      localStorage.setItem(AUTO_BACKUP_SETTINGS_KEY, JSON.stringify(backupSettings));
-    }
+function removeReview(idx) {
+  pendingItems.splice(idx, 1);
+  renderReview();
+}
 
-    function formatTimestamp(iso) {
-      if (!iso) return '';
-      const d = new Date(iso);
-      const pad = (n) => String(n).padStart(2, '0');
-      return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())} ${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`;
-    }
+function saveReviewItems() {
+  const valid = pendingItems.filter(it => it.note.trim() && Number(it.amount) > 0);
+  valid.forEach(it => {
+    data.push({
+      id: Date.now() + Math.random(),
+      date: it.date || getOffsetDateStr(0),
+      note: it.note.trim(),
+      amount: Number(it.amount),
+      category: it.category || 'Khác'
+    });
+  });
+  saveData();
+  pendingItems = [];
+  el('reviewCard').style.display = 'none';
+  el('voiceText').value = '';
+  el('statusMsg').textContent = `Đã lưu ${valid.length} khoản chi.`;
+  render();
+}
 
-    function triggerDownloadBackupFile() {
-      const blob = new Blob([JSON.stringify(transactions, null, 2)], { type: 'application/json' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = 'sao-luu-chi-tieu-b-thuy-tu-dong.json';
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-    }
+// Giọng nói Web Speech API
+function initVoice() {
+  const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const micBtn = el('micBtn');
+  if (!SpeechRec) {
+    micBtn.textContent = 'Trình duyệt không hỗ trợ micro trực tiếp';
+    micBtn.disabled = true;
+    return;
+  }
+  const rec = new SpeechRec();
+  rec.lang = 'vi-VN';
+  rec.interimResults = false;
+  let listening = false;
 
-    function runAutoBackup(silent = false) {
-      if (!backupSettings.enabled) return;
-      const nowIso = new Date().toISOString();
-      const payload = {
-        savedAt: nowIso,
-        count: transactions.length,
-        data: transactions
-      };
-      try {
-        localStorage.setItem(AUTO_BACKUP_KEY, JSON.stringify(payload));
-      } catch {}
-      updateBackupStatusUI();
-      if (!silent && backupSettings.autoDownload) {
-        triggerDownloadBackupFile();
-      }
-    }
+  micBtn.addEventListener('click', () => {
+    if (listening) { rec.stop(); return; }
+    try { rec.start(); } catch {}
+  });
+  rec.onstart = () => {
+    listening = true;
+    micBtn.classList.add('listening');
+    micBtn.textContent = '⏹ Đang nghe... (bấm để dừng)';
+    el('statusMsg').textContent = 'Hãy đọc các khoản chi của bạn...';
+  };
+  rec.onend = () => {
+    listening = false;
+    micBtn.classList.remove('listening');
+    micBtn.textContent = '🎤 Bấm để đọc chi tiêu cuối ngày';
+  };
+  rec.onresult = e => {
+    const transcript = e.results[0][0].transcript;
+    el('voiceText').value = (el('voiceText').value ? el('voiceText').value + '
+' : '') + transcript;
+    el('statusMsg').textContent = 'Đã chuyển giọng nói thành chữ. Bấm "Tách khoản chi" để xem lại.';
+  };
+  rec.onerror = e => {
+    el('statusMsg').textContent = 'Không thể dùng micro: ' + e.error;
+  };
+}
 
-    function updateBackupStatusUI() {
-      try {
-        const raw = localStorage.getItem(AUTO_BACKUP_KEY);
-        if (!raw) {
-          backupStatusText.textContent = 'Chưa có bản tự động sao lưu nào.';
-          return;
-        }
-        const parsed = JSON.parse(raw);
-        backupStatusText.textContent = `Lần tự động sao lưu gần nhất: ${formatTimestamp(parsed.savedAt)} (${parsed.count || 0} khoản chi)`;
-      } catch {
-        backupStatusText.textContent = 'Chưa có bản tự động sao lưu nào.';
-      }
-    }
+function deleteTx(id) {
+  data = data.filter(x => x.id !== id);
+  saveData();
+  render();
+}
 
-    function saveTransactions(withAutoBackup = true) {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(transactions));
-      if (withAutoBackup) {
-        runAutoBackup(false);
-      }
-    }
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+}
 
-    function formatMoney(num) {
-      return Number(num || 0).toLocaleString('vi-VN') + ' đ';
-    }
+function render() {
+  const month = el('monthPicker').value;
+  const monthItems = data.filter(x => (x.date || '').startsWith(month));
+  const monthTotal = monthItems.reduce((s, x) => s + Number(x.amount || 0), 0);
+  el('monthTotal').textContent = formatVND(monthTotal);
 
-    function formatShortMoney(num) {
-      if (num >= 1000000) return (num / 1000000).toFixed(num % 1000000 === 0 ? 0 : 1) + 'tr';
-      if (num >= 1000) return Math.round(num / 1000) + 'k';
-      return num > 0 ? String(num) : '';
-    }
+  const selectedDate = getOffsetDateStr(activeQuickDayOffset);
+  const labelMap = { 0: 'Hôm nay', 1: 'Hôm qua', 2: 'Hôm kia' };
+  el('selectedDayLabel').textContent = `${labelMap[activeQuickDayOffset]} (${formatDateVN(selectedDate).slice(0,5)})`;
+  const dayTotal = data.filter(x => x.date === selectedDate).reduce((s, x) => s + Number(x.amount || 0), 0);
+  el('selectedDayTotal').textContent = formatVND(dayTotal);
 
-    function guessCategory(text) {
-      const lower = text.toLowerCase();
-      for (const [cat, words] of Object.entries(KEYWORDS)) {
-        if (words.some(w => lower.includes(w))) return cat;
-      }
-      return 'Khác';
-    }
+  // Danh mục
+  const catMap = {};
+  monthItems.forEach(x => { catMap[x.category] = (catMap[x.category] || 0) + Number(x.amount || 0); });
+  const catKeys = Object.keys(catMap).sort((a, b) => catMap[b] - catMap[a]);
+  el('catSummary').innerHTML = catKeys.length
+    ? catKeys.map(k => `<div class="cat-row"><span>${k}</span><b>${formatVND(catMap[k])}</b></div>`).join('')
+    : '<div class="empty">Chưa có dữ liệu trong tháng này.</div>';
 
-    function parseVietnameseAmount(raw) {
-      const s = raw.toLowerCase().trim().replace(/,/g, '.');
-      let m = s.match(/(\d+(?:\.\d+)?)\s*(?:triệu|tr|củ)\s*(\d{1,2})?/);
-      if (m) {
-        let total = parseFloat(m[1]) * 1000000;
-        if (m[2]) {
-          total += m[2].length === 1 ? parseInt(m[2], 10) * 100000 : parseInt(m[2], 10) * 10000;
-        }
-        return { amount: Math.round(total), match: m[0] };
-      }
-      m = s.match(/(\d+(?:\.\d+)?)\s*(?:nghìn|ngàn|k)\b/);
-      if (m) {
-        return { amount: Math.round(parseFloat(m[1]) * 1000), match: m[0] };
-      }
-      m = s.match(/(\d{1,3}(?:\.\d{3})+|\d+)\s*(?:đồng|đ|vnd)?\b/);
-      if (m) {
-        const clean = m[1].replace(/\./g, '');
-        let val = parseInt(clean, 10);
-        if (val > 0 && val < 1000) val *= 1000;
-        return { amount: val, match: m[0] };
-      }
-      return null;
-    }
+  // Lịch sử
+  el('showAllMonthBtn').style.display = filterBySelectedDay ? 'inline-block' : 'none';
+  const listItems = filterBySelectedDay ? data.filter(x => x.date === selectedDate) : monthItems;
+  const grouped = {};
+  listItems.forEach(x => { (grouped[x.date] = grouped[x.date] || []).push(x); });
+  const dates = Object.keys(grouped).sort((a, b) => b.localeCompare(a));
 
-    function parseExpenseSentence(text) {
-      const parts = text
-        .replace(/\b(và|với|rồi|thêm)\b/gi, ',')
-        .split(/[,;\n]+/)
-        .map(p => p.trim())
-        .filter(Boolean);
-
-      const items = [];
-      for (const part of parts) {
-        const parsed = parseVietnameseAmount(part);
-        if (!parsed || !parsed.amount) continue;
-        let name = part.replace(new RegExp(parsed.match.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i'), '')
-          .replace(/\b(hết|tốn|mất|khoảng|giá|chi|mua hết)\b/gi, '')
-          .replace(/\s+/g, ' ')
-          .trim();
-        if (!name) name = 'Khoản chi';
-        name = name.charAt(0).toUpperCase() + name.slice(1);
-        items.push({
-          name,
-          amount: parsed.amount,
-          category: guessCategory(name)
-        });
-      }
-      return items;
-    }
-
-    function renderPreview() {
-      const card = document.getElementById('previewCard');
-      const list = document.getElementById('previewList');
-      if (!previewItems.length) {
-        card.classList.add('hidden');
-        return;
-      }
-      card.classList.remove('hidden');
-      list.innerHTML = '';
-      previewItems.forEach((item, idx) => {
-        const div = document.createElement('div');
-        div.className = 'preview-item';
-        const nameInput = document.createElement('input');
-        nameInput.value = item.name;
-        nameInput.oninput = (e) => previewItems[idx].name = e.target.value;
-
-        const amtInput = document.createElement('input');
-        amtInput.type = 'number';
-        amtInput.value = item.amount;
-        amtInput.oninput = (e) => previewItems[idx].amount = Number(e.target.value) || 0;
-
-        const bottom = document.createElement('div');
-        bottom.className = 'preview-item-bottom';
-
-        const sel = document.createElement('select');
-        CATEGORIES.forEach(c => {
-          const opt = document.createElement('option');
-          opt.value = c;
-          opt.textContent = c;
-          if (c === item.category) opt.selected = true;
-          sel.appendChild(opt);
-        });
-        sel.onchange = (e) => previewItems[idx].category = e.target.value;
-
-        const delBtn = document.createElement('button');
-        delBtn.type = 'button';
-        delBtn.className = 'btn btn-sm';
-        delBtn.style.color = '#dc2626';
-        delBtn.textContent = 'Xóa';
-        delBtn.onclick = () => {
-          previewItems.splice(idx, 1);
-          renderPreview();
-        };
-
-        bottom.appendChild(sel);
-        bottom.appendChild(delBtn);
-        div.appendChild(nameInput);
-        div.appendChild(amtInput);
-        div.appendChild(bottom);
-        list.appendChild(div);
-      });
-    }
-
-    function render12MonthChart() {
-      const svg = document.getElementById('twelveMonthChart');
-      const tooltip = document.getElementById('chartTooltip');
-      const avgEl = document.getElementById('avgMonthVal');
-      const maxEl = document.getElementById('maxMonthVal');
-
-      const [selYear, selMonth] = monthPicker.value.split('-').map(Number);
-      const months = [];
-      for (let i = 11; i >= 0; i--) {
-        const d = new Date(selYear, selMonth - 1 - i, 1);
-        const ym = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-        const label = `T${d.getMonth() + 1}`;
-        const total = transactions
-          .filter(t => t.date.startsWith(ym))
-          .reduce((s, t) => s + Number(t.amount), 0);
-        months.push({ ym, label, fullLabel: `Tháng ${d.getMonth() + 1}/${d.getFullYear()}`, total, isSelected: ym === monthPicker.value });
-      }
-
-      const maxVal = Math.max(...months.map(m => m.total), 1);
-      const sum12 = months.reduce((s, m) => s + m.total, 0);
-      const activeMonths = months.filter(m => m.total > 0);
-      avgEl.textContent = formatMoney(activeMonths.length ? Math.round(sum12 / activeMonths.length) : 0);
-
-      const topMonth = [...months].sort((a, b) => b.total - a.total)[0];
-      maxEl.textContent = topMonth && topMonth.total > 0 ? `${topMonth.fullLabel} (${formatShortMoney(topMonth.total)})` : 'Chưa có';
-
-      const chartW = 560;
-      const chartH = 210;
-      const padTop = 26;
-      const padBottom = 34;
-      const padLeft = 10;
-      const padRight = 10;
-      const plotW = chartW - padLeft - padRight;
-      const plotH = chartH - padTop - padBottom;
-      const slotW = plotW / 12;
-      const barW = Math.min(28, slotW - 10);
-
-      let svgHtml = `<line x1="${padLeft}" y1="${padTop + plotH}" x2="${chartW - padRight}" y2="${padTop + plotH}" stroke="#cbd5e1" stroke-width="1" />`;
-
-      months.forEach((m, idx) => {
-        const cx = padLeft + idx * slotW + slotW / 2;
-        const barH = m.total > 0 ? Math.max(6, Math.round((m.total / maxVal) * plotH)) : 3;
-        const y = padTop + plotH - barH;
-        const fill = m.isSelected ? '#0284c7' : (m.total > 0 ? '#0f766e' : '#e2e8f0');
-
-        svgHtml += `
-          <g class="chart-bar" onclick="selectChartBar('${m.fullLabel}', ${m.total})">
-            <rect x="${cx - barW / 2}" y="${y}" width="${barW}" height="${barH}" rx="5" fill="${fill}"></rect>
-            ${m.total > 0 ? `<text x="${cx}" y="${y - 5}" text-anchor="middle" font-size="9.5" fill="#334155" font-weight="600">${formatShortMoney(m.total)}</text>` : ''}
-            <text x="${cx}" y="${chartH - 12}" text-anchor="middle" font-size="11" fill="${m.isSelected ? '#0284c7' : '#64748b'}" font-weight="${m.isSelected ? '700' : '500'}">${m.label}</text>
-          </g>
+  el('historyList').innerHTML = dates.length
+    ? dates.map(d => {
+        const sum = grouped[d].reduce((s, x) => s + Number(x.amount || 0), 0);
+        return `
+          <div class="day-group">
+            <div class="day-header"><span>${formatDateVN(d)}</span><span>${formatVND(sum)}</span></div>
+            ${grouped[d].map(x => `
+              <div class="tx-item">
+                <div class="tx-left">
+                  <div>${escapeHtml(x.note)}</div>
+                  <div class="tx-cat">${escapeHtml(x.category)}</div>
+                </div>
+                <div class="tx-amt">${formatVND(x.amount)}</div>
+                <button class="del-btn" style="padding:4px 7px; font-size:11px;" onclick="deleteTx(${x.id})">✕</button>
+              </div>
+            `).join('')}
+          </div>
         `;
-      });
+      }).join('')
+    : '<div class="empty">Chưa có khoản chi nào.</div>';
 
-      svg.innerHTML = svgHtml;
-      tooltip.textContent = 'Chạm vào cột để xem số tiền chi tiết từng tháng';
-    }
+  // Biểu đồ 12 tháng
+  const now = new Date();
+  const months = [];
+  for (let i = 11; i >= 0; i--) {
+    const dt = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    const key = `${dt.getFullYear()}-${pad(dt.getMonth() + 1)}`;
+    const sum = data.filter(x => (x.date || '').startsWith(key)).reduce((s, x) => s + Number(x.amount || 0), 0);
+    months.push({ lbl: `T${dt.getMonth() + 1}`, sum });
+  }
+  const maxVal = Math.max(...months.map(m => m.sum), 1);
+  el('trendChart').innerHTML = months.map(m => `
+    <div class="bar-col" title="${m.lbl}: ${formatVND(m.sum)}">
+      <div class="bar" style="height:${Math.round((m.sum / maxVal) * 85)}%"></div>
+      <div class="bar-lbl">${m.lbl}</div>
+    </div>
+  `).join('');
+}
 
-    window.selectChartBar = function(fullLabel, total) {
-      document.getElementById('chartTooltip').innerHTML = `<strong>${fullLabel}:</strong> ${formatMoney(total)}`;
-    };
-
-    function renderAll() {
-      const selectedMonth = monthPicker.value;
-      const monthTx = transactions
-        .filter(t => t.date.startsWith(selectedMonth))
-        .sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id);
-
-      const monthTotal = monthTx.reduce((s, t) => s + Number(t.amount), 0);
-      const todayTotal = transactions
-        .filter(t => t.date === todayStr)
-        .reduce((s, t) => s + Number(t.amount), 0);
-
-      document.getElementById('monthTotal').textContent = formatMoney(monthTotal);
-      document.getElementById('todayTotal').textContent = formatMoney(todayTotal);
-
-      const catSummary = document.getElementById('categorySummary');
-      const byCat = {};
-      monthTx.forEach(t => {
-        byCat[t.category] = (byCat[t.category] || 0) + Number(t.amount);
-      });
-      const catEntries = Object.entries(byCat).sort((a, b) => b[1] - a[1]);
-      if (!catEntries.length) {
-        catSummary.innerHTML = '<div class="empty">Chưa có dữ liệu trong tháng này.</div>';
-      } else {
-        catSummary.innerHTML = catEntries.map(([cat, sum]) => {
-          const pct = monthTotal ? Math.round((sum / monthTotal) * 100) : 0;
-          return `
-            <div class="cat-bar">
-              <div class="cat-bar-top">
-                <span><strong>${cat}</strong> (${pct}%)</span>
-                <span>${formatMoney(sum)}</span>
-              </div>
-              <div class="bar-bg"><div class="bar-fill" style="width:${pct}%"></div></div>
-            </div>
-          `;
-        }).join('');
+function downloadFile(content, filename, mime) {
+  const blob = new Blob([content], { type: mime });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+function exportJSON() {
+  downloadFile(JSON.stringify(data, null, 2), `chi-tieu-b-thuy-${getOffsetDateStr(0)}.json`, 'application/json');
+}
+function exportCSV() {
+  const rows = [['Ngay', 'Noi dung', 'Danh muc', 'So tien']];
+  data.forEach(x => rows.push([x.date, `"${String(x.note).replace(/"/g, '""')}"`, x.category, x.amount]));
+  downloadFile('\uFEFF' + rows.map(r => r.join(',')).join('\n'), `chi-tieu-b-thuy-${getOffsetDateStr(0)}.csv`, 'text/csv;charset=utf-8;');
+}
+function importJSON(e) {
+  const file = e.target.files && e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const parsed = JSON.parse(reader.result);
+      if (Array.isArray(parsed)) {
+        data = parsed;
+        saveData();
+        render();
+        el('statusMsg').textContent = `Đã khôi phục ${data.length} khoản chi.`;
       }
+    } catch { el('statusMsg').textContent = 'File JSON không hợp lệ.'; }
+  };
+  reader.readAsText(file);
+}
 
-      const historyList = document.getElementById('historyList');
-      if (!monthTx.length) {
-        historyList.innerHTML = '<div class="empty">Chưa có khoản chi nào được ghi nhận.</div>';
-      } else {
-        const grouped = {};
-        monthTx.forEach(t => {
-          if (!grouped[t.date]) grouped[t.date] = [];
-          grouped[t.date].push(t);
-        });
-        historyList.innerHTML = Object.entries(grouped).map(([date, list]) => {
-          const daySum = list.reduce((s, t) => s + Number(t.amount), 0);
-          const [y, m, d] = date.split('-');
-          const rows = list.map(t => `
-            <div class="tx-row">
-              <div class="tx-info">
-                <div class="tx-name">${t.name}</div>
-                <span class="tx-cat">${t.category}</span>
-              </div>
-              <div class="tx-right">
-                <div class="tx-amount">${formatMoney(t.amount)}</div>
-                <button class="tx-del" onclick="deleteTx(${t.id})">Xóa</button>
-              </div>
-            </div>
-          `).join('');
-          return `
-            <div class="day-group">
-              <div class="day-header">
-                <span>${d}/${m}/${y}</span>
-                <span>${formatMoney(daySum)}</span>
-              </div>
-              ${rows}
-            </div>
-          `;
-        }).join('');
-      }
-
-      updateBackupStatusUI();
-      render12MonthChart();
-    }
-
-    window.deleteTx = function(id) {
-      transactions = transactions.filter(t => t.id !== id);
-      saveTransactions(true);
-      renderAll();
-    };
-
-    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (SpeechRecognition) {
-      recognition = new SpeechRecognition();
-      recognition.lang = 'vi-VN';
-      recognition.continuous = true;
-      recognition.interimResults = true;
-
-      recognition.onstart = () => {
-        isRecording = true;
-        micBtn.classList.add('recording');
-        micLabel.textContent = 'Đang nghe... Bấm lần nữa để dừng';
-        statusMsg.textContent = 'Hãy đọc các khoản chi của bạn...';
-      };
-      recognition.onend = () => {
-        isRecording = false;
-        micBtn.classList.remove('recording');
-        micLabel.textContent = 'Bấm để đọc chi tiêu cuối ngày';
-        if (speechInput.value.trim()) {
-          previewItems = parseExpenseSentence(speechInput.value);
-          renderPreview();
-          if (previewItems.length) {
-            statusMsg.textContent = `Đã tự tách ${previewItems.length} khoản chi từ giọng nói.`;
-          }
-        }
-      };
-      recognition.onerror = (e) => {
-        statusMsg.textContent = 'Không thể dùng micro: ' + e.error;
-      };
-      recognition.onresult = (event) => {
-        let finalStr = '';
-        for (let i = 0; i < event.results.length; i++) {
-          finalStr += event.results[i][0].transcript + ' ';
-        }
-        speechInput.value = finalStr.trim();
-      };
-    }
-
-    micBtn.onclick = () => {
-      if (!recognition) {
-        statusMsg.textContent = 'Trình duyệt này chưa hỗ trợ đọc giọng nói. Hãy mở bằng Chrome (Android) hoặc Safari (iOS/iPad) qua HTTPS.';
-        return;
-      }
-      if (isRecording) {
-        recognition.stop();
-      } else {
-        speechInput.value = '';
-        recognition.start();
-      }
-    };
-
-    document.getElementById('parseBtn').onclick = () => {
-      const text = speechInput.value.trim();
-      if (!text) return;
-      previewItems = parseExpenseSentence(text);
-      if (!previewItems.length) {
-        statusMsg.textContent = 'Chưa nhận diện được số tiền. Hãy ghi rõ ví dụ: "ăn sáng 35 nghìn".';
-      } else {
-        statusMsg.textContent = `Đã tách được ${previewItems.length} khoản chi.`;
-      }
-      renderPreview();
-    };
-
-    document.getElementById('clearTextBtn').onclick = () => {
-      speechInput.value = '';
-      statusMsg.textContent = '';
-    };
-
-    document.getElementById('savePreviewBtn').onclick = () => {
-      const date = txDateInput.value || todayStr;
-      let added = 0;
-      previewItems.forEach((item, i) => {
-        if (item.amount > 0) {
-          transactions.push({
-            id: Date.now() + i,
-            date,
-            name: item.name.trim() || 'Khoản chi',
-            amount: Number(item.amount),
-            category: item.category
-          });
-          added++;
-        }
-      });
-      if (added) {
-        saveTransactions(true);
-        monthPicker.value = date.slice(0, 7);
-        previewItems = [];
-        speechInput.value = '';
-        renderPreview();
-        renderAll();
-        statusMsg.textContent = `Đã lưu ${added} khoản chi.`;
-      }
-    };
-
-    document.getElementById('cancelPreviewBtn').onclick = () => {
-      previewItems = [];
-      renderPreview();
-    };
-
-    document.getElementById('manualAddBtn').onclick = () => {
-      const name = document.getElementById('manualName').value.trim();
-      const amount = Number(document.getElementById('manualAmount').value);
-      const category = manualCat.value;
-      if (!name || !amount) return;
-      transactions.push({
-        id: Date.now(),
-        date: todayStr,
-        name,
-        amount,
-        category
-      });
-      saveTransactions(true);
-      document.getElementById('manualName').value = '';
-      document.getElementById('manualAmount').value = '';
-      monthPicker.value = todayStr.slice(0, 7);
-      renderAll();
-    };
-
-    monthPicker.onchange = renderAll;
-
-    autoBackupToggle.onchange = (e) => {
-      backupSettings.enabled = e.target.checked;
-      saveBackupSettings();
-    };
-
-    autoDownloadToggle.onchange = (e) => {
-      backupSettings.autoDownload = e.target.checked;
-      saveBackupSettings();
-    };
-
-    document.getElementById('restoreAutoBackupBtn').onclick = () => {
-      try {
-        const raw = localStorage.getItem(AUTO_BACKUP_KEY);
-        if (!raw) {
-          statusMsg.textContent = 'Chưa có bản tự động sao lưu nào trên máy này.';
-          return;
-        }
-        const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed.data)) {
-          transactions = parsed.data;
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(transactions));
-          renderAll();
-          statusMsg.textContent = 'Đã khôi phục dữ liệu từ bản tự động lưu.';
-        }
-      } catch {
-        statusMsg.textContent = 'Không thể đọc bản tự động sao lưu.';
-      }
-    };
-
-    document.getElementById('exportCsvBtn').onclick = () => {
-      const selectedMonth = monthPicker.value;
-      const rows = [['Ngày', 'Nội dung', 'Danh mục', 'Số tiền']];
-      transactions
-        .filter(t => t.date.startsWith(selectedMonth))
-        .forEach(t => rows.push([t.date, `"${t.name.replace(/"/g, '""')}"`, t.category, t.amount]));
-      const csv = '\uFEFF' + rows.map(r => r.join(',')).join('\n');
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
-      a.download = `chi-tieu-b-thuy-${selectedMonth}.csv`;
-      a.click();
-    };
-
-    document.getElementById('exportJsonBtn').onclick = () => {
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(new Blob([JSON.stringify(transactions, null, 2)], { type: 'application/json' }));
-      a.download = `sao-luu-chi-tieu-b-thuy-${todayStr}.json`;
-      a.click();
-    };
-
-    document.getElementById('importJsonBtn').onclick = () => document.getElementById('importFile').click();
-    document.getElementById('importFile').onchange = (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        try {
-          const data = JSON.parse(reader.result);
-          const list = Array.isArray(data) ? data : (Array.isArray(data.data) ? data.data : null);
-          if (list) {
-            transactions = list;
-            saveTransactions(true);
-            renderAll();
-            statusMsg.textContent = 'Đã khôi phục dữ liệu thành công.';
-          } else {
-            statusMsg.textContent = 'Tệp sao lưu không hợp lệ.';
-          }
-        } catch {
-          statusMsg.textContent = 'Tệp sao lưu không hợp lệ.';
-        }
-      };
-      reader.readAsText(file);
-    };
-
-    if ('serviceWorker' in navigator) {
-      window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js').catch(() => {});
-      });
-    }
-
-    renderAll();
-  </script>
+init();
+</script>
 </body>
 </html>
