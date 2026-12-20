@@ -403,7 +403,7 @@
       <p class="hint">Dữ liệu lưu an toàn trên máy (localStorage). Nên thỉnh thoảng bấm Tải JSON sao lưu.</p>
     </div>
     <div id="appVersionFooter" style="text-align:center; font-size:11px; color:var(--muted); margin:18px 0 6px; padding:6px 10px; border-radius:10px; background:rgba(255,255,255,0.65);">
-      Phiên bản: <b>v15-date (6-bg-avatar-15d)</b> · SW: <span id="swVersionLabel">chi-tieu-b-thuy-v6-bg-avatar-15d</span>
+      Phiên bản: <b>v15-close (6-bg-avatar-15c)</b> · SW: <span id="swVersionLabel">chi-tieu-b-thuy-v6-bg-avatar-15c</span>
     </div>
   </div>
 
@@ -498,6 +498,58 @@ function syncDates() {
   }
 }
 
+const CLOSE_BACKUP_HASH_KEY = 'chi_tieu_last_backup_hash_v15c';
+
+function computeTxHash(arr) {
+  const norm = JSON.stringify(
+    (Array.isArray(arr) ? arr : []).map(x => ({
+      date: x.date || '',
+      note: String(x.note || '').trim(),
+      amount: Number(x.amount || 0),
+      category: x.category || 'Khác'
+    }))
+  );
+  let h = 2166136261;
+  for (let i = 0; i < norm.length; i++) {
+    h ^= norm.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return (h >>> 0).toString(16);
+}
+
+function downloadBackupIfChanged() {
+  if (!Array.isArray(data) || data.length === 0) return false;
+  const curHash = computeTxHash(data);
+  let lastHash = '';
+  try { lastHash = localStorage.getItem(CLOSE_BACKUP_HASH_KEY) || ''; } catch (e) {}
+  if (curHash === lastHash) return false;
+
+  const today = getOffsetDateStr(0);
+  const payload = JSON.stringify(data, null, 2);
+  downloadFile(payload, 'chi-tieu-b-thuy-' + today + '.json', 'application/json');
+  try { localStorage.setItem(CLOSE_BACKUP_HASH_KEY, curHash); } catch (e) {}
+  return true;
+}
+
+function closeAppWithBackup() {
+  const backedUp = downloadBackupIfChanged();
+  if (el('statusMsg')) {
+    el('statusMsg').textContent = backedUp
+      ? 'Đã tải JSON sao lưu mới trước khi đóng app.'
+      : 'Không có cập nhật mới — đang đóng app...';
+  }
+  setTimeout(() => {
+    try { window.close(); } catch (e) {}
+    const ov = el('closedOverlay');
+    if (ov) ov.style.display = 'flex';
+  }, 350);
+}
+
+function reopenAppSession() {
+  const ov = el('closedOverlay');
+  if (ov) ov.style.display = 'none';
+}
+
 function init() {
   data = loadData();
   if (el('mCategory')) {
@@ -553,10 +605,10 @@ function init() {
   initBgAlpha();
   render();
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('./sw.js?v=6-bg-avatar-15d').then(reg => {
+    navigator.serviceWorker.register('./sw.js?v=6-bg-avatar-15c').then(reg => {
       const active = reg.active || reg.installing || reg.waiting;
       if (active && el('swVersionLabel')) {
-        el('swVersionLabel').textContent = active.scriptURL.split('?')[1] || 'v15-date';
+        el('swVersionLabel').textContent = active.scriptURL.split('?')[1] || 'v15-close';
       }
     }).catch(() => {});
   }
@@ -1110,5 +1162,12 @@ try {
   if (el('statusMsg')) el('statusMsg').textContent = 'Lỗi khởi tạo: ' + (err && err.message ? err.message : err);
 }
 </script>
+<div id="closedOverlay" style="display:none; position:fixed; inset:0; z-index:9999; background:rgba(15,23,42,0.92); color:#fff; align-items:center; justify-content:center; padding:24px; text-align:center;">
+  <div style="max-width:360px; background:#0f766e; border-radius:16px; padding:24px; box-shadow:0 12px 32px rgba(0,0,0,0.35);">
+    <div style="font-size:18px; font-weight:700; margin-bottom:8px;">Đã sao lưu &amp; tạm đóng ứng dụng</div>
+    <div style="font-size:13px; opacity:0.92; margin-bottom:16px;">Trình duyệt chặn tự đóng tab/PWA. Bạn có thể vuốt đóng ứng dụng này hoặc mở lại phiên mới.</div>
+    <button type="button" class="btn" onclick="reopenAppSession()" style="background:#fff; color:#0f766e; font-weight:700; width:100%;">Mở lại ứng dụng</button>
+  </div>
+</div>
 </body>
 </html>
