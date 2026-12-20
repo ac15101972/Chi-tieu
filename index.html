@@ -397,7 +397,7 @@
       <p class="hint">Dữ liệu lưu an toàn trên máy (localStorage). Nên thỉnh thoảng bấm Tải JSON sao lưu.</p>
     </div>
     <div id="appVersionFooter" style="text-align:center; font-size:11px; color:var(--muted); margin:18px 0 6px; padding:6px 10px; border-radius:10px; background:rgba(255,255,255,0.65);">
-      Phiên bản: <b>v10 (6-bg-avatar-10)</b> · SW: <span id="swVersionLabel">chi-tieu-b-thuy-v6-bg-avatar-10</span>
+      Phiên bản: <b>v12 (6-bg-avatar-12)</b> · SW: <span id="swVersionLabel">chi-tieu-b-thuy-v6-bg-avatar-12</span>
     </div>
   </div>
 
@@ -532,10 +532,10 @@ function init() {
   initBgAlpha();
   render();
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('./sw.js?v=6-bg-avatar-10').then(reg => {
+    navigator.serviceWorker.register('./sw.js?v=6-bg-avatar-12').then(reg => {
       const active = reg.active || reg.installing || reg.waiting;
       if (active && el('swVersionLabel')) {
-        el('swVersionLabel').textContent = active.scriptURL.split('?')[1] || 'v10';
+        el('swVersionLabel').textContent = active.scriptURL.split('?')[1] || 'v12';
       }
     }).catch(() => {});
   }
@@ -637,7 +637,8 @@ function parseTextToReview(rawText, defaultDate) {
     return;
   }
   const dateStr = defaultDate || (el('mDate') && el('mDate').value) || getOffsetDateStr(0);
-  const rawLines = rawText.split(/\r?\n|,|;/).map(p => p.trim()).filter(Boolean);
+  const normalizedText = rawText.replace(/(\d+),(\d+)(?=\s*(?:triệu|tr|k|nghìn|ngàn|đ|₫|vnd|$|\s))/gi, '$1.$2');
+  const rawLines = normalizedText.split(/\r?\n|;/).map(p => p.trim()).filter(Boolean);
   const parts = [];
   for (const rl of rawLines) {
     for (const chunk of splitInlineExpenses(rl)) {
