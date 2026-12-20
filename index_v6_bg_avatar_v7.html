@@ -1,0 +1,958 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Tổng hợp chi tiêu của B. Thủy</title>
+  <meta name="theme-color" content="#0f766e" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" href="icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="icon.svg" />
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <style>
+    :root {
+      --primary: #0f766e;
+      --primary-dark: #115e59;
+      --primary-light: #ccfbf1;
+      --bg: #f0fdfa;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --danger: #dc2626;
+      --radius: 16px;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+                body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background:
+        linear-gradient(rgba(241, 245, 249, 0.15), rgba(241, 245, 249, 0.21)),
+        url("./bg.jpg") center 20% / cover fixed no-repeat;
+      color: var(--text);
+      padding-bottom: 40px;
+    }
+    .header {
+      background: linear-gradient(135deg, #0f766e 0%, #0d9488 100%);
+      color: #fff;
+      padding: 20px 16px 24px;
+      border-bottom-left-radius: 24px;
+      border-bottom-right-radius: 24px;
+      box-shadow: 0 4px 12px rgba(15, 118, 110, 0.2);
+    }
+        .header-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .header-avatar {
+      width: 64px;
+      height: 64px;
+      border-radius: 18px;
+      object-fit: cover;
+      object-position: 50% 30%;
+      border: 2px solid rgba(255,255,255,0.85);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.18);
+      flex-shrink: 0;
+      background: rgba(255,255,255,0.2);
+    }
+    .header h1 { margin: 0 0 4px; font-size: 19px; line-height: 1.25; font-weight: 700; }
+    .header .sub { margin: 0 0 14px; font-size: 13px; opacity: 0.9; }
+    .month-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+      font-size: 14px;
+    }
+    .month-row input[type="month"], .month-row input[type="text"] {
+      background: rgba(255,255,255,0.18);
+      border: 1px solid rgba(255,255,255,0.4);
+      color: #fff;
+      padding: 6px 10px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 600;
+      width: auto;
+      min-width: 140px;
+    }
+    .stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .stat-card {
+      background: rgba(255,255,255,0.16);
+      border-radius: 14px;
+      padding: 12px;
+      backdrop-filter: blur(4px);
+    }
+    .stat-card .label { font-size: 12px; opacity: 0.9; margin-bottom: 4px; }
+    .stat-card .val { font-size: 20px; font-weight: 700; }
+    .quick-days {
+      display: flex;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .q-btn {
+      flex: 1;
+      border: 1px solid rgba(255,255,255,0.35);
+      background: rgba(255,255,255,0.12);
+      color: #fff;
+      padding: 6px 4px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .q-btn.active {
+      background: #fff;
+      color: var(--primary);
+    }
+    .container { padding: 14px; max-width: 600px; margin: 0 auto; }
+        .card {
+      background: rgba(255, 255, 255, 0.86);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+      border: 1px solid rgba(226, 232, 240, 0.9);
+    }
+    .card h2 {
+      margin: 0 0 12px;
+      font-size: 16px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border: none;
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.15s;
+    }
+    .btn:active { opacity: 0.85; }
+    .btn-primary { background: var(--primary); color: #fff; width: 100%; }
+    .btn-primary.listening { background: #dc2626; animation: pulse 1.2s infinite; }
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(0.98); }
+    }
+    .btn-ocr {
+      background: #0284c7;
+      color: #fff;
+      width: 100%;
+      margin-top: 8px;
+    }
+    .btn-ocr:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-outline {
+      background: #f8fafc;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn-sm { padding: 7px 10px; font-size: 12px; border-radius: 8px; }
+    .hint { font-size: 12px; color: var(--muted); margin: 8px 0; line-height: 1.4; }
+    textarea, input[type="text"], input[type="number"], input[type="date"], select {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 14px;
+      font-family: inherit;
+      background: #fff;
+      color: var(--text);
+    }
+    textarea { min-height: 76px; resize: vertical; }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+    .status { font-size: 12px; color: var(--primary-dark); margin-top: 8px; min-height: 18px; }
+    .ocr-progress {
+      margin-top: 8px;
+      background: #e0f2fe;
+      color: #0369a1;
+      padding: 8px 10px;
+      border-radius: 10px;
+      font-size: 12px;
+      display: none;
+    }
+    .review-box {
+      border: 2px solid #0284c7;
+      background: #f0f9ff;
+    }
+    .review-item {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr auto;
+      gap: 6px;
+      align-items: center;
+      background: #fff;
+      padding: 8px;
+      border-radius: 10px;
+      margin-bottom: 8px;
+      border: 1px solid #bae6fd;
+    }
+    .review-item input { padding: 7px 8px; font-size: 13px; }
+    .review-meta {
+      grid-column: 1 / -1;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-top: 4px;
+    }
+    .del-btn {
+      background: #fee2e2;
+      color: var(--danger);
+      border: none;
+      border-radius: 8px;
+      padding: 7px 9px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .cat-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 0;
+      border-bottom: 1px dashed var(--border);
+      font-size: 14px;
+    }
+    .cat-row:last-child { border-bottom: none; }
+    .day-group { margin-bottom: 14px; }
+    .day-header {
+      display: flex;
+      justify-content: space-between;
+      background: #f8fafc;
+      padding: 8px 10px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--primary-dark);
+      margin-bottom: 6px;
+    }
+    .tx-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 4px;
+      border-bottom: 1px solid #f1f5f9;
+      font-size: 14px;
+      gap: 8px;
+    }
+    .tx-left { flex: 1; }
+    .tx-cat { font-size: 11px; color: var(--muted); }
+    .tx-amt { font-weight: 700; white-space: nowrap; }
+    .empty { text-align: center; color: var(--muted); font-size: 13px; padding: 14px 0; }
+    .chart-wrap {
+      display: flex;
+      align-items: flex-end;
+      gap: 6px;
+      height: 110px;
+      padding-top: 10px;
+    }
+    .bar-col {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      height: 100%;
+      justify-content: flex-end;
+    }
+    .bar {
+      width: 100%;
+      background: var(--primary);
+      border-radius: 4px 4px 0 0;
+      min-height: 2px;
+      transition: height 0.2s;
+    }
+    .bar-lbl { font-size: 10px; color: var(--muted); margin-top: 4px; }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <div class="header-top">
+      <div>
+        <h1>Tổng hợp chi tiêu của B. Thủy</h1>
+        <p class="sub">Đọc giọng nói · Chụp ảnh bill OCR · Tự tổng hợp theo tháng</p>
+      </div>
+      <img src="./avatar.jpg" alt="Ảnh đại diện" class="header-avatar" onerror="this.style.display='none'" />
+    </div>
+    <div class="month-row">
+      <span>Tháng đang xem</span>
+      <input type="month" id="monthPicker" />
+    </div>
+    <div class="stats">
+      <div class="stat-card">
+        <div class="label">Tổng chi tháng</div>
+        <div class="val" id="monthTotal">0 đ</div>
+      </div>
+      <div class="stat-card">
+        <div class="label" id="selectedDayLabel">Hôm nay</div>
+        <div class="val" id="selectedDayTotal">0 đ</div>
+      </div>
+    </div>
+    <div class="quick-days">
+      <button class="q-btn active" id="btnToday" type="button" onclick="selectQuickDay(0)">Hôm nay</button>
+      <button class="q-btn" id="btnYesterday" type="button" onclick="selectQuickDay(1)">Hôm qua</button>
+      <button class="q-btn" id="btnTwoDaysAgo" type="button" onclick="selectQuickDay(2)">Hôm kia</button>
+    </div>
+  </div>
+
+  <div class="container">
+    <div class="card">
+      <h2>Nhập nhanh bằng giọng nói &amp; Chụp bill</h2>
+      <button class="btn btn-primary" id="micBtn" type="button">🎤 Bấm để đọc chi tiêu cuối ngày</button>
+      <div class="row-2" style="margin-top:8px;">
+        <button class="btn btn-ocr" id="ocrBtn" type="button" style="margin-top:0;">📷 Chụp ảnh bill</button>
+        <button class="btn btn-outline" id="galleryBtn" type="button">🖼️ Chọn ảnh có sẵn</button>
+      </div>
+      <input type="file" id="billInput" accept="image/*" capture="environment" style="display:none" />
+      <input type="file" id="billGalleryInput" accept="image/*" style="display:none" />
+      <div class="ocr-progress" id="ocrProgress"></div>
+
+      <p class="hint">
+        Sau khi đọc hoặc chụp bill, nội dung sẽ hiện bên dưới. Bấm <b>Tách khoản chi</b> để kiểm tra trong khung xem lại trước khi lưu.
+      </p>
+      <textarea id="voiceText" placeholder="Ví dụ: đi chợ 35k gửi xe 10k ăn sáng 25k (hoặc dán chữ từ bill)..."></textarea>
+      <div class="row-2">
+        <button class="btn btn-primary" id="parseBtn" type="button">Tách khoản chi</button>
+        <button class="btn btn-outline" id="clearTextBtn" type="button">Xóa ô</button>
+      </div>
+      <div class="status" id="statusMsg"></div>
+    </div>
+
+    <div class="card review-box" id="reviewCard" style="display:none;">
+      <h2>
+        <span>Xem lại trước khi lưu</span>
+        <span id="reviewCount" style="font-size:12px; color:#0284c7;">0 khoản</span>
+      </h2>
+      <p class="hint" style="margin-top:0;">Kiểm tra lại tên món, số tiền và ngày (OCR hoặc giọng nói có thể đọc lệch dấu). Sửa xong mới bấm <b>Lưu tất cả</b>.</p>
+      <div id="reviewList"></div>
+      <div class="row-2">
+        <button class="btn btn-primary" id="saveAllBtn" type="button">Lưu tất cả</button>
+        <button class="btn btn-outline" id="cancelReviewBtn" type="button">Hủy</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Thêm thủ công</h2>
+      <div class="row-2" style="margin-top:0;">
+        <input type="text" id="mNote" placeholder="Nội dung (vd: Cà phê)" />
+        <input type="number" id="mAmount" placeholder="Số tiền (đ)" inputmode="numeric" />
+      </div>
+      <div class="row-2">
+        <select id="mCategory"></select>
+        <input type="date" id="mDate" />
+      </div>
+      <button class="btn btn-primary" id="addManualBtn" type="button" style="margin-top:10px;">Thêm khoản chi</button>
+    </div>
+
+    <div class="card">
+      <h2>Tổng hợp theo danh mục</h2>
+      <div id="catSummary"></div>
+    </div>
+
+    <div class="card">
+      <h2>
+        <span>Lịch sử tháng</span>
+        <button class="btn btn-outline btn-sm" id="showAllMonthBtn" type="button" onclick="clearDayFilter()" style="display:none;">Xem cả tháng</button>
+      </h2>
+      <div id="historyList"></div>
+    </div>
+
+    <div class="card">
+      <h2>Xu hướng 12 tháng gần nhất</h2>
+      <div class="chart-wrap" id="trendChart"></div>
+    </div>
+
+    <div class="card">
+      <h2>Sao lưu &amp; Khôi phục dữ liệu</h2>
+      <div class="row-2" style="margin-top:0;">
+        <button class="btn btn-outline" id="exportJsonBtn" type="button">Tải JSON sao lưu</button>
+        <button class="btn btn-outline" id="exportCsvBtn" type="button">Xuất Excel (CSV)</button>
+      </div>
+      <div style="margin-top:8px;">
+        <button class="btn btn-outline" id="importJsonBtn" type="button" style="width:100%;">Khôi phục từ file JSON</button>
+        <input type="file" id="importFile" accept=".json,application/json" style="display:none" />
+      </div>
+            <div style="margin-top:8px; font-size:12px; color:var(--muted);">Độ mờ lớp phủ hình nền: <b>15%</b> (cố định)</div>
+      <p class="hint">Dữ liệu lưu an toàn trên máy (localStorage). Nên thỉnh thoảng bấm Tải JSON sao lưu.</p>
+    </div>
+  </div>
+
+<script>
+const STORAGE_KEY = 'chi_tieu_b_thuy_v6_bg_blur';
+const CATEGORIES = ['Ăn uống', 'Đi lại / Xăng xe', 'Chợ / Siêu thị', 'Điện / Nước / Net', 'Sức khỏe / Thuốc', 'Mua sắm', 'Khác'];
+
+let data = [];
+let pendingItems = [];
+let activeQuickDayOffset = 0;
+let filterBySelectedDay = false;
+
+const el = id => document.getElementById(id);
+
+function pad(n) { return String(n).padStart(2, '0'); }
+function toDateStr(d) {
+  return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+}
+function getOffsetDateStr(daysAgo) {
+  const d = new Date();
+  d.setDate(d.getDate() - daysAgo);
+  return toDateStr(d);
+}
+function formatVND(n) {
+  return Math.round(Number(n) || 0).toLocaleString('vi-VN') + ' đ';
+}
+function formatDateVN(iso) {
+  if (!iso || !iso.includes('-')) return iso || '';
+  const parts = iso.split('-');
+  return parts[2] + '/' + parts[1] + '/' + parts[0];
+}
+function loadData() {
+  try {
+    for (const k of [STORAGE_KEY, 'chi_tieu_b_thuy_v5', 'chi_tieu_b_thuy_v4', 'chi_tieu_b_thuy_v2']) {
+      const raw = localStorage.getItem(k);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) return parsed;
+      }
+    }
+    return [];
+  } catch (e) { return []; }
+}
+function saveData() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  } catch (e) {}
+}
+function guessCategory(text) {
+  const t = String(text || '').toLowerCase();
+  if (/(ăn|cơm|phở|bún|bánh|bánh canh|bánh mì|bánh bao|bánh cuốn|bánh ướt|bánh bèo|bánh xèo|hủ tiếu|miến|nui|xôi|cháo|bò kho|mì cay|mì quảng|cao lầu|súp|cafe|cà phê|cà-phê|bạc xỉu|trà|trà sữa|trà đào|trà tắc|trà đá|nước|sinh tố|nước ép|nước mía|nước dừa|nước ngọt|soda|matcha|sữa đậu nành|sữa hạt|sáng|trưa|tối|ăn vặt|nhậu|lẩu|nướng|quán|bò|gà|heo|cá|mực|tôm|cua|ốc|chả|nem|buffet|ship đồ ăn|grabfood|shopeefood)/.test(t)) return 'Ăn uống';
+  if (/(xăng|đổ xăng|grab|be|xanh sm|taxi|xe|gửi xe|giữ xe|vá|vá xe|rửa xe|nhớt|thay nhớt|lốp|bảo dưỡng|bus|xe buýt|vé xe|cao tốc|phí cầu đường|sạc xe|điện xe)/.test(t)) return 'Đi lại / Xăng xe';
+  if (/(chợ|siêu thị|bách hóa|winmart|coop|go|emart|aeon|rau|củ|quả|trái cây|thịt|trứng|sữa|sữa tươi|yến mạch|gạo|mì|gia vị|dầu ăn|nước mắm|nước tương|đồ khô|thực phẩm)/.test(t)) return 'Chợ / Siêu thị';
+  if (/(điện|tiền điện|evn|nước|tiền nước|cấp nước|internet|wifi|mạng|vnpt|viettel|fpt|điện thoại|4g|5g|sim|gas|bình gas|rác|vệ sinh|phí quản lý|chung cư|thang máy)/.test(t)) return 'Điện / Nước / Net';
+  if (/(thuốc|nhà thuốc|pharmacity|long châu|an khang|khám|bác sĩ|bệnh viện|phòng khám|y tế|xét nghiệm|nha khoa|vitamin|thực phẩm chức năng|khẩu trang|dầu gió)/.test(t)) return 'Sức khỏe / Thuốc';
+  if (/(áo|quần|váy|đầm|giày|dép|túi|nón|mũ|kẹp tóc|mỹ phẩm|son|kem chống nắng|sữa rửa mặt|nước hoa|shopee|lazada|tiki|tiktok shop|mua|đồ gia dụng|nồi|chảo)/.test(t)) return 'Mua sắm';
+  return 'Khác';
+}
+
+function syncDates() {
+  const now = new Date();
+  const currentMonth = now.getFullYear() + '-' + pad(now.getMonth() + 1);
+  const currentDay = toDateStr(now);
+  const mp = el('monthPicker');
+  if (mp) {
+    if (!mp.value || !/^\d{4}-\d{2}$/.test(mp.value)) {
+      mp.value = currentMonth;
+    }
+    if (!mp.value) {
+      try { mp.type = 'text'; } catch (e) {}
+      mp.value = currentMonth;
+    }
+  }
+  const md = el('mDate');
+  if (md && (!md.value || !/^\d{4}-\d{2}-\d{2}$/.test(md.value))) {
+    md.value = currentDay;
+  }
+}
+
+function init() {
+  data = loadData();
+  if (el('mCategory')) {
+    el('mCategory').innerHTML = CATEGORIES.map(c => '<option value="' + c + '">' + c + '</option>').join('');
+  }
+  syncDates();
+
+  if (el('monthPicker')) {
+    el('monthPicker').addEventListener('change', () => {
+      filterBySelectedDay = false;
+      render();
+    });
+  }
+  if (el('addManualBtn')) el('addManualBtn').addEventListener('click', addManual);
+  if (el('parseBtn')) el('parseBtn').addEventListener('click', () => parseTextToReview(el('voiceText').value));
+  if (el('clearTextBtn')) {
+    el('clearTextBtn').addEventListener('click', () => {
+      el('voiceText').value = '';
+      el('statusMsg').textContent = '';
+    });
+  }
+  if (el('saveAllBtn')) el('saveAllBtn').addEventListener('click', saveReviewItems);
+  if (el('cancelReviewBtn')) {
+    el('cancelReviewBtn').addEventListener('click', () => {
+      pendingItems = [];
+      el('reviewCard').style.display = 'none';
+    });
+  }
+
+  if (el('ocrBtn') && el('billInput')) {
+    el('ocrBtn').addEventListener('click', () => {
+      el('statusMsg').textContent = 'Đang mở camera chụp ảnh bill...';
+      el('billInput').click();
+    });
+    el('billInput').addEventListener('change', handleBillImage);
+  }
+  if (el('galleryBtn') && el('billGalleryInput')) {
+    el('galleryBtn').addEventListener('click', () => {
+      el('statusMsg').textContent = 'Đang mở thư viện ảnh bill...';
+      el('billGalleryInput').click();
+    });
+    el('billGalleryInput').addEventListener('change', handleBillImage);
+  }
+
+  if (el('exportJsonBtn')) el('exportJsonBtn').addEventListener('click', exportJSON);
+  if (el('exportCsvBtn')) el('exportCsvBtn').addEventListener('click', exportCSV);
+  if (el('importJsonBtn') && el('importFile')) {
+    el('importJsonBtn').addEventListener('click', () => el('importFile').click());
+    el('importFile').addEventListener('change', importJSON);
+  }
+
+  initVoice();
+  initBgAlpha();
+  render();
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js?v=6-bg-avatar-7-avatar-7').catch(() => {});
+  }
+}
+
+function selectQuickDay(offset) {
+  activeQuickDayOffset = offset;
+  filterBySelectedDay = true;
+  const target = getOffsetDateStr(offset);
+  if (el('monthPicker')) el('monthPicker').value = target.slice(0, 7);
+  if (el('mDate')) el('mDate').value = target;
+  document.querySelectorAll('.q-btn').forEach(b => b.classList.remove('active'));
+  if (offset === 0 && el('btnToday')) el('btnToday').classList.add('active');
+  if (offset === 1 && el('btnYesterday')) el('btnYesterday').classList.add('active');
+  if (offset === 2 && el('btnTwoDaysAgo')) el('btnTwoDaysAgo').classList.add('active');
+  render();
+}
+function clearDayFilter() {
+  filterBySelectedDay = false;
+  render();
+}
+
+function addManual() {
+  const note = el('mNote').value.trim();
+  const amount = Number(el('mAmount').value);
+  const category = el('mCategory').value;
+  const date = (el('mDate') && el('mDate').value) || getOffsetDateStr(0);
+  if (!note || !amount || amount <= 0) {
+    el('statusMsg').textContent = 'Vui lòng nhập nội dung và số tiền hợp lệ.';
+    return;
+  }
+  data.push({ id: Date.now() + Math.random(), date, note, amount, category });
+  saveData();
+  el('mNote').value = '';
+  el('mAmount').value = '';
+  el('statusMsg').textContent = 'Đã lưu: ' + note + ' (' + formatVND(amount) + ') ngày ' + formatDateVN(date);
+  render();
+}
+
+function parseMoneyToken(str) {
+  const s = String(str || '').toLowerCase().trim();
+  const mTri = s.match(/(\d+)\s*(triệu|tr)\s*(\d+)?/);
+  if (mTri) {
+    let base = parseInt(mTri[1], 10) * 1000000;
+    if (mTri[3]) {
+      const dec = mTri[3];
+      base += parseInt(dec, 10) * Math.pow(10, Math.max(0, 6 - dec.length));
+    }
+    return base;
+  }
+  const mK = s.match(/(\d+(?:[.,]\d+)?)\s*(k|nghìn|ngàn)/);
+  if (mK) {
+    return Math.round(parseFloat(mK[1].replace(',', '.')) * 1000);
+  }
+  const numStr = s.replace(/[đ₫vnd\s]/g, '');
+  if (/^\d{1,3}([.,]\d{3})+$/.test(numStr)) {
+    return parseInt(numStr.replace(/[.,]/g, ''), 10);
+  }
+  if (/^\d{4,}$/.test(numStr)) {
+    return parseInt(numStr, 10);
+  }
+  if (/^\d{1,3}$/.test(numStr)) {
+    return parseInt(numStr, 10) * 1000;
+  }
+  return 0;
+}
+
+function splitInlineExpenses(line) {
+  const moneyRegex = /(\d+\s*(?:triệu|tr)\s*\d*|\d+(?:[.,]\d+)?\s*(?:k|nghìn|ngàn)|\d{1,3}(?:[.,]\d{3})+|\d{4,})\s*(?:đ|₫|vnd)?/gi;
+  const matches = [];
+  let m;
+  while ((m = moneyRegex.exec(line)) !== null) {
+    matches.push({ start: m.index, end: m.index + m[0].length, raw: m[0] });
+  }
+  if (matches.length <= 1) return [line];
+
+  const chunks = [];
+  let cursor = 0;
+  for (const hit of matches) {
+    const seg = line.slice(cursor, hit.end).trim();
+    if (seg) chunks.push(seg);
+    cursor = hit.end;
+  }
+  const tail = line.slice(cursor).trim();
+  if (tail && chunks.length > 0) {
+    chunks[chunks.length - 1] += ' ' + tail;
+  }
+  return chunks;
+}
+
+function parseTextToReview(rawText, defaultDate) {
+  if (!rawText || !rawText.trim()) {
+    el('statusMsg').textContent = 'Chưa có nội dung để tách.';
+    return;
+  }
+  const dateStr = defaultDate || (el('mDate') && el('mDate').value) || getOffsetDateStr(0);
+  const rawLines = rawText.split(/\r?\n|,|;/).map(p => p.trim()).filter(Boolean);
+  const parts = [];
+  for (const rl of rawLines) {
+    for (const chunk of splitInlineExpenses(rl)) {
+      parts.push(chunk);
+    }
+  }
+  const items = [];
+
+  for (const line of parts) {
+    if (/^(cảm ơn|thank|hóa đơn|hoa don|địa chỉ|sđt|tel|ngày|ngay|thu ngân|giờ|mst|mã số|tiền khách|tiền thối|tổng cộng|thanh toán|tạm tính)/i.test(line)) {
+      continue;
+    }
+    const moneyMatch = line.match(/(\d+\s*(?:triệu|tr)\s*\d*|\d+(?:[.,]\d+)?\s*(?:k|nghìn|ngàn)|\d{1,3}(?:[.,]\d{3})+|\d{4,})\s*(?:đ|₫|vnd)?/i);
+    if (moneyMatch) {
+      const amount = parseMoneyToken(moneyMatch[0]);
+      if (amount >= 1000 && amount <= 500000000) {
+        let note = line.replace(moneyMatch[0], '').replace(/[-–:|]/g, ' ').replace(/\s+/g, ' ').trim();
+        if (!note) note = 'Khoản chi';
+        items.push({ note, amount, category: guessCategory(note), date: dateStr });
+      }
+    }
+  }
+
+  if (items.length === 0) {
+    el('statusMsg').textContent = 'Không tự tách được số tiền. Bạn kiểm tra lại chữ trong ô hoặc nhập thủ công.';
+    return;
+  }
+  pendingItems = items;
+  renderReview();
+  el('statusMsg').textContent = 'Đã tách ' + items.length + ' khoản. Vui lòng xem lại bên dưới trước khi lưu.';
+}
+
+async function normalizeImageForOCR(file) {
+  if (typeof createImageBitmap === 'function') {
+    try {
+      const bitmap = await createImageBitmap(file);
+      const maxDim = 1600;
+      let w = bitmap.width;
+      let h = bitmap.height;
+      if (Math.max(w, h) > maxDim) {
+        const scale = maxDim / Math.max(w, h);
+        w = Math.round(w * scale);
+        h = Math.round(h * scale);
+      }
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(bitmap, 0, 0, w, h);
+      bitmap.close();
+      const blob = await new Promise(res => canvas.toBlob(res, 'image/jpeg', 0.9));
+      if (blob) return blob;
+    } catch (e) {}
+  }
+  return file;
+}
+
+async function handleBillImage(e) {
+  const file = e.target.files && e.target.files[0];
+  e.target.value = '';
+  if (!file) {
+    el('statusMsg').textContent = 'Chưa chọn ảnh bill.';
+    return;
+  }
+  if (typeof Tesseract === 'undefined') {
+    el('statusMsg').textContent = 'Thư viện đọc chữ OCR chưa tải xong (kiểm tra mạng hoặc thử lại).';
+    return;
+  }
+  const ocrBtn = el('ocrBtn');
+  const prog = el('ocrProgress');
+  ocrBtn.disabled = true;
+  prog.style.display = 'block';
+  prog.textContent = 'Đang chuẩn hóa ảnh & khởi tạo OCR tiếng Việt...';
+
+  try {
+    const imgInput = await normalizeImageForOCR(file);
+    const result = await Tesseract.recognize(imgInput, 'vie', {
+      logger: m => {
+        if (m.status === 'recognizing text') {
+          const pct = Math.round((m.progress || 0) * 100);
+          prog.textContent = 'Đang đọc chữ trên bill... ' + pct + '%';
+        } else if (m.status === 'loading language traineddata') {
+          prog.textContent = 'Đang tải dữ liệu tiếng Việt... ' + Math.round((m.progress || 0) * 100) + '%';
+        }
+      }
+    });
+    const text = (result && result.data && result.data.text) ? result.data.text.trim() : '';
+    if (!text) {
+      prog.textContent = 'Không đọc được chữ từ ảnh. Hãy chụp rõ nét và đủ sáng hơn.';
+    } else {
+      el('voiceText').value = text;
+      prog.textContent = 'Đọc xong! Đang tách các khoản vào khung xem lại...';
+      parseTextToReview(text, (el('mDate') && el('mDate').value) || getOffsetDateStr(0));
+      setTimeout(() => { prog.style.display = 'none'; }, 2500);
+    }
+  } catch (err) {
+    prog.textContent = 'Lỗi khi đọc ảnh bill: hãy thử chụp lại bằng Camera máy (JPG) hoặc chọn ảnh khác. (' + (err && err.message ? err.message : err) + ')';
+  } finally {
+    ocrBtn.disabled = false;
+  }
+}
+
+function renderReview() {
+  if (pendingItems.length === 0) {
+    el('reviewCard').style.display = 'none';
+    return;
+  }
+  el('reviewCard').style.display = 'block';
+  el('reviewCount').textContent = pendingItems.length + ' khoản';
+  el('reviewList').innerHTML = pendingItems.map((it, idx) => (
+    '<div class="review-item">' +
+      '<input type="text" value="' + escapeHtml(it.note) + '" onchange="pendingItems[' + idx + '].note=this.value" placeholder="Tên món" />' +
+      '<input type="number" value="' + it.amount + '" onchange="pendingItems[' + idx + '].amount=Number(this.value)" inputmode="numeric" />' +
+      '<button class="del-btn" type="button" onclick="removeReview(' + idx + ')">✕</button>' +
+      '<div class="review-meta">' +
+        '<select onchange="pendingItems[' + idx + '].category=this.value">' +
+          CATEGORIES.map(c => '<option value="' + c + '"' + (c === it.category ? ' selected' : '') + '>' + c + '</option>').join('') +
+        '</select>' +
+        '<input type="date" value="' + it.date + '" onchange="pendingItems[' + idx + '].date=this.value" />' +
+      '</div>' +
+    '</div>'
+  )).join('');
+  el('reviewCard').scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+function removeReview(idx) {
+  pendingItems.splice(idx, 1);
+  renderReview();
+}
+
+function saveReviewItems() {
+  const valid = pendingItems.filter(it => it.note && it.note.trim() && Number(it.amount) > 0);
+  for (const it of valid) {
+    data.push({
+      id: Date.now() + Math.random(),
+      date: it.date || getOffsetDateStr(0),
+      note: it.note.trim(),
+      amount: Number(it.amount),
+      category: it.category || 'Khác'
+    });
+  }
+  saveData();
+  pendingItems = [];
+  el('reviewCard').style.display = 'none';
+  el('voiceText').value = '';
+  el('statusMsg').textContent = 'Đã lưu ' + valid.length + ' khoản chi.';
+  render();
+}
+
+
+function initBgAlpha() {
+  const val = 15;
+  try { localStorage.setItem('chi_tieu_bg_alpha', String(val)); } catch (e) {}
+  document.body.style.background =
+    'linear-gradient(rgba(241, 245, 249, 0.15), rgba(241, 245, 249, 0.21)), url("./bg.jpg") center 20% / cover fixed no-repeat';
+}
+
+function initVoice() {
+  const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const micBtn = el('micBtn');
+  if (!micBtn) return;
+  if (!SpeechRec) {
+    micBtn.textContent = '🎤 Trình duyệt không hỗ trợ micro trực tiếp (dùng micro bàn phím)';
+    micBtn.addEventListener('click', () => {
+      if (el('voiceText')) el('voiceText').focus();
+      el('statusMsg').textContent = 'Trình duyệt này không hỗ trợ nút micro trực tiếp. Hãy chạm vào ô chữ rồi bấm micro trên bàn phím.';
+    });
+    return;
+  }
+  const rec = new SpeechRec();
+  rec.lang = 'vi-VN';
+  rec.interimResults = false;
+  let listening = false;
+
+  micBtn.addEventListener('click', () => {
+    if (listening) {
+      try { rec.stop(); } catch (e) {}
+      return;
+    }
+    try {
+      rec.start();
+    } catch (e) {
+      el('statusMsg').textContent = 'Không thể bật micro: ' + (e && e.message ? e.message : e);
+    }
+  });
+  rec.onstart = () => {
+    listening = true;
+    micBtn.classList.add('listening');
+    micBtn.textContent = '⏹ Đang nghe... (bấm để dừng)';
+    el('statusMsg').textContent = 'Hãy đọc các khoản chi của bạn...';
+  };
+  rec.onend = () => {
+    listening = false;
+    micBtn.classList.remove('listening');
+    micBtn.textContent = '🎤 Bấm để đọc chi tiêu cuối ngày';
+  };
+  rec.onresult = e => {
+    const transcript = e.results[0][0].transcript;
+    el('voiceText').value = (el('voiceText').value ? el('voiceText').value + '\n' : '') + transcript;
+    el('statusMsg').textContent = 'Đã chuyển giọng nói thành chữ. Bấm "Tách khoản chi" để xem lại.';
+  };
+  rec.onerror = e => {
+    listening = false;
+    micBtn.classList.remove('listening');
+    micBtn.textContent = '🎤 Bấm để đọc chi tiêu cuối ngày';
+    el('statusMsg').textContent = 'Lỗi micro: ' + e.error + '. Bạn có thể dùng micro trên bàn phím.';
+  };
+}
+
+function deleteTx(id) {
+  data = data.filter(x => x.id !== id);
+  saveData();
+  render();
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+}
+
+function render() {
+  syncDates();
+  const now = new Date();
+  const fallbackMonth = now.getFullYear() + '-' + pad(now.getMonth() + 1);
+  const month = (el('monthPicker') && el('monthPicker').value) || fallbackMonth;
+
+  const monthItems = data.filter(x => (x.date || '').startsWith(month));
+  const monthTotal = monthItems.reduce((s, x) => s + Number(x.amount || 0), 0);
+  if (el('monthTotal')) el('monthTotal').textContent = formatVND(monthTotal);
+
+  const selectedDate = getOffsetDateStr(activeQuickDayOffset);
+  const labelMap = { 0: 'Hôm nay', 1: 'Hôm qua', 2: 'Hôm kia' };
+  if (el('selectedDayLabel')) el('selectedDayLabel').textContent = labelMap[activeQuickDayOffset] + ' (' + formatDateVN(selectedDate).slice(0, 5) + ')';
+  const dayTotal = data.filter(x => x.date === selectedDate).reduce((s, x) => s + Number(x.amount || 0), 0);
+  if (el('selectedDayTotal')) el('selectedDayTotal').textContent = formatVND(dayTotal);
+
+  const catMap = {};
+  for (const x of monthItems) {
+    catMap[x.category] = (catMap[x.category] || 0) + Number(x.amount || 0);
+  }
+  const catKeys = Object.keys(catMap).sort((a, b) => catMap[b] - catMap[a]);
+  if (el('catSummary')) {
+    el('catSummary').innerHTML = catKeys.length
+      ? catKeys.map(k => '<div class="cat-row"><span>' + escapeHtml(k) + '</span><b>' + formatVND(catMap[k]) + '</b></div>').join('')
+      : '<div class="empty">Chưa có dữ liệu trong tháng này.</div>';
+  }
+
+  if (el('showAllMonthBtn')) el('showAllMonthBtn').style.display = filterBySelectedDay ? 'inline-block' : 'none';
+  const listItems = filterBySelectedDay ? data.filter(x => x.date === selectedDate) : monthItems;
+  const grouped = {};
+  for (const x of listItems) {
+    (grouped[x.date] = grouped[x.date] || []).push(x);
+  }
+  const dates = Object.keys(grouped).sort((a, b) => b.localeCompare(a));
+
+  if (el('historyList')) {
+    el('historyList').innerHTML = dates.length
+      ? dates.map(d => {
+          const sum = grouped[d].reduce((s, x) => s + Number(x.amount || 0), 0);
+          return (
+            '<div class="day-group">' +
+              '<div class="day-header"><span>' + formatDateVN(d) + '</span><span>' + formatVND(sum) + '</span></div>' +
+              grouped[d].map(x => (
+                '<div class="tx-item">' +
+                  '<div class="tx-left">' +
+                    '<div>' + escapeHtml(x.note) + '</div>' +
+                    '<div class="tx-cat">' + escapeHtml(x.category) + '</div>' +
+                  '</div>' +
+                  '<div class="tx-amt">' + formatVND(x.amount) + '</div>' +
+                  '<button class="del-btn" type="button" style="padding:4px 7px; font-size:11px;" onclick="deleteTx(' + x.id + ')">✕</button>' +
+                '</div>'
+              )).join('') +
+            '</div>'
+          );
+        }).join('')
+      : '<div class="empty">Chưa có khoản chi nào.</div>';
+  }
+
+  const months = [];
+  for (let i = 11; i >= 0; i--) {
+    const dt = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    const key = dt.getFullYear() + '-' + pad(dt.getMonth() + 1);
+    const sum = data.filter(x => (x.date || '').startsWith(key)).reduce((s, x) => s + Number(x.amount || 0), 0);
+    months.push({ lbl: 'T' + (dt.getMonth() + 1), sum });
+  }
+  const maxVal = Math.max(...months.map(m => m.sum), 1);
+  if (el('trendChart')) {
+    el('trendChart').innerHTML = months.map(m => (
+      '<div class="bar-col" title="' + m.lbl + ': ' + formatVND(m.sum) + '">' +
+        '<div class="bar" style="height:' + Math.round((m.sum / maxVal) * 85) + '%"></div>' +
+        '<div class="bar-lbl">' + m.lbl + '</div>' +
+      '</div>'
+    )).join('');
+  }
+}
+
+function downloadFile(content, filename, mime) {
+  const blob = new Blob([content], { type: mime });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+function exportJSON() {
+  downloadFile(JSON.stringify(data, null, 2), 'chi-tieu-b-thuy-' + getOffsetDateStr(0) + '.json', 'application/json');
+}
+function exportCSV() {
+  const rows = [['Ngay', 'Noi dung', 'Danh muc', 'So tien']];
+  for (const x of data) rows.push([x.date, '"' + String(x.note).replace(/"/g, '""') + '"', x.category, x.amount]);
+  downloadFile('\uFEFF' + rows.map(r => r.join(',')).join('\n'), 'chi-tieu-b-thuy-' + getOffsetDateStr(0) + '.csv', 'text/csv;charset=utf-8;');
+}
+function importJSON(e) {
+  const file = e.target.files && e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const parsed = JSON.parse(reader.result);
+      if (Array.isArray(parsed)) {
+        data = parsed;
+        saveData();
+        render();
+        el('statusMsg').textContent = 'Đã khôi phục ' + data.length + ' khoản chi.';
+      }
+    } catch (err) { el('statusMsg').textContent = 'File JSON không hợp lệ.'; }
+  };
+  reader.readAsText(file);
+}
+
+try {
+  init();
+} catch (err) {
+  syncDates();
+  if (el('statusMsg')) el('statusMsg').textContent = 'Lỗi khởi tạo: ' + (err && err.message ? err.message : err);
+}
+</script>
+</body>
+</html>

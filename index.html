@@ -23,11 +23,11 @@
       --radius: 16px;
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-            body {
+                body {
       margin: 0;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
       background:
-        linear-gradient(rgba(241, 245, 249, 0.45), rgba(241, 245, 249, 0.58)),
+        linear-gradient(rgba(241, 245, 249, 0.15), rgba(241, 245, 249, 0.21)),
         url("./bg.jpg") center 20% / cover fixed no-repeat;
       color: var(--text);
       padding-bottom: 40px;
@@ -312,8 +312,12 @@
     <div class="card">
       <h2>Nhập nhanh bằng giọng nói &amp; Chụp bill</h2>
       <button class="btn btn-primary" id="micBtn" type="button">🎤 Bấm để đọc chi tiêu cuối ngày</button>
-      <button class="btn btn-ocr" id="ocrBtn" type="button">📷 Chụp ảnh bill (Tự đọc chữ miễn phí)</button>
-      <input type="file" id="billInput" accept="image/*" style="display:none" />
+      <div class="row-2" style="margin-top:8px;">
+        <button class="btn btn-ocr" id="ocrBtn" type="button" style="margin-top:0;">📷 Chụp ảnh bill</button>
+        <button class="btn btn-outline" id="galleryBtn" type="button">🖼️ Chọn ảnh có sẵn</button>
+      </div>
+      <input type="file" id="billInput" accept="image/*" capture="environment" style="display:none" />
+      <input type="file" id="billGalleryInput" accept="image/*" style="display:none" />
       <div class="ocr-progress" id="ocrProgress"></div>
 
       <p class="hint">
@@ -381,13 +385,7 @@
         <button class="btn btn-outline" id="importJsonBtn" type="button" style="width:100%;">Khôi phục từ file JSON</button>
         <input type="file" id="importFile" accept=".json,application/json" style="display:none" />
       </div>
-            <div style="margin-top:10px; padding-top:10px; border-top:1px dashed var(--border);">
-        <div style="display:flex; justify-content:space-between; font-size:12px; color:var(--muted); margin-bottom:4px;">
-          <span>Độ mờ lớp phủ hình nền</span>
-          <span id="bgAlphaVal">52%</span>
-        </div>
-        <input type="range" id="bgAlphaSlider" min="15" max="92" value="52" style="width:100%;" />
-      </div>
+            <div style="margin-top:8px; font-size:12px; color:var(--muted);">Độ mờ lớp phủ hình nền: <b>15%</b> (cố định)</div>
       <p class="hint">Dữ liệu lưu an toàn trên máy (localStorage). Nên thỉnh thoảng bấm Tải JSON sao lưu.</p>
     </div>
   </div>
@@ -499,10 +497,17 @@ function init() {
 
   if (el('ocrBtn') && el('billInput')) {
     el('ocrBtn').addEventListener('click', () => {
-      el('statusMsg').textContent = 'Đang mở trình chọn ảnh bill...';
+      el('statusMsg').textContent = 'Đang mở camera chụp ảnh bill...';
       el('billInput').click();
     });
     el('billInput').addEventListener('change', handleBillImage);
+  }
+  if (el('galleryBtn') && el('billGalleryInput')) {
+    el('galleryBtn').addEventListener('click', () => {
+      el('statusMsg').textContent = 'Đang mở thư viện ảnh bill...';
+      el('billGalleryInput').click();
+    });
+    el('billGalleryInput').addEventListener('change', handleBillImage);
   }
 
   if (el('exportJsonBtn')) el('exportJsonBtn').addEventListener('click', exportJSON);
@@ -516,7 +521,7 @@ function init() {
   initBgAlpha();
   render();
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('./sw.js?v=6-bg-avatar-4-avatar-4').catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=6-bg-avatar-7-avatar-7').catch(() => {});
   }
 }
 
@@ -763,25 +768,10 @@ function saveReviewItems() {
 
 
 function initBgAlpha() {
-  const s = el('bgAlphaSlider');
-  const lbl = el('bgAlphaVal');
-  if (!s) return;
-  const saved = localStorage.getItem('chi_tieu_bg_alpha');
-  const val = saved ? Number(saved) : 52;
-  s.value = val;
-  applyBgAlpha(val);
-  s.addEventListener('input', () => {
-    const v = Number(s.value);
-    applyBgAlpha(v);
-    try { localStorage.setItem('chi_tieu_bg_alpha', String(v)); } catch (e) {}
-  });
-  function applyBgAlpha(v) {
-    const a1 = Math.max(0.1, Math.min(0.95, (v - 6) / 100)).toFixed(2);
-    const a2 = Math.max(0.15, Math.min(0.98, (v + 6) / 100)).toFixed(2);
-    document.body.style.background =
-      'linear-gradient(rgba(241, 245, 249, ' + a1 + '), rgba(241, 245, 249, ' + a2 + ')), url("./bg.jpg") center 20% / cover fixed no-repeat';
-    if (lbl) lbl.textContent = v + '%';
-  }
+  const val = 15;
+  try { localStorage.setItem('chi_tieu_bg_alpha', String(val)); } catch (e) {}
+  document.body.style.background =
+    'linear-gradient(rgba(241, 245, 249, 0.15), rgba(241, 245, 249, 0.21)), url("./bg.jpg") center 20% / cover fixed no-repeat';
 }
 
 function initVoice() {
