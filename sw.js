@@ -1,9 +1,10 @@
-const CACHE_NAME = 'chi-tieu-b-thuy-v6-bg-2';
+const CACHE_NAME = 'chi-tieu-b-thuy-v6-bg-avatar-2';
 const ASSETS = [
   './',
   './index.html',
   './manifest.json',
   './icon.svg',
+  './avatar.jpg',
   './bg.jpg'
 ];
 
