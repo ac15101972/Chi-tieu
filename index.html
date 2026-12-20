@@ -8,7 +8,6 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" href="icon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="icon.svg" />
-  <!-- Thư viện OCR tiếng Việt miễn phí chạy trên trình duyệt -->
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <style>
     :root {
@@ -286,7 +285,6 @@
       <h2>Nhập nhanh bằng giọng nói &amp; Chụp bill</h2>
       <button class="btn btn-primary" id="micBtn" type="button">🎤 Bấm để đọc chi tiêu cuối ngày</button>
       <button class="btn btn-ocr" id="ocrBtn" type="button">📷 Chụp ảnh bill (Tự đọc chữ miễn phí)</button>
-      <!-- Bỏ capture="environment" để Android mở cả Camera lẫn Thư viện/Tệp ổn định -->
       <input type="file" id="billInput" accept="image/*" style="display:none" />
       <div class="ocr-progress" id="ocrProgress"></div>
 
@@ -360,7 +358,7 @@
   </div>
 
 <script>
-const STORAGE_KEY = 'chi_tieu_b_thuy_v2';
+const STORAGE_KEY = 'chi_tieu_b_thuy_v4';
 const CATEGORIES = ['Ăn uống', 'Đi lại / Xăng xe', 'Chợ / Siêu thị', 'Điện / Nước / Net', 'Sức khỏe / Thuốc', 'Mua sắm', 'Khác'];
 
 let data = loadData();
@@ -390,7 +388,9 @@ function formatDateVN(iso) {
 function loadData() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    return raw ? JSON.parse(raw) : [];
+    if (raw) return JSON.parse(raw);
+    const legacy = localStorage.getItem('chi_tieu_b_thuy_v2');
+    return legacy ? JSON.parse(legacy) : [];
   } catch (e) { return []; }
 }
 function saveData() {
@@ -409,15 +409,30 @@ function guessCategory(text) {
   return 'Khác';
 }
 
-function init() {
+function syncMonthPicker() {
   const now = new Date();
   const currentMonth = now.getFullYear() + '-' + pad(now.getMonth() + 1);
+  const currentDay = toDateStr(now);
+  const mp = el('monthPicker');
+  if (mp) {
+    mp.setAttribute('value', currentMonth);
+    mp.value = currentMonth;
+    if (!mp.value) {
+      mp.type = 'text';
+      mp.value = currentMonth;
+    }
+  }
+  if (el('mDate') && !el('mDate').value) el('mDate').value = currentDay;
+}
+
+function init() {
+  const now = new Date();
   const currentDay = toDateStr(now);
 
   if (el('mCategory')) {
     el('mCategory').innerHTML = CATEGORIES.map(c => '<option value="' + c + '">' + c + '</option>').join('');
   }
-  if (el('monthPicker')) el('monthPicker').value = currentMonth;
+  syncMonthPicker();
   if (el('mDate')) el('mDate').value = currentDay;
 
   if (el('monthPicker')) {
@@ -460,7 +475,7 @@ function init() {
   initVoice();
   render();
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('sw.js').catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=4').catch(() => {});
   }
 }
 
@@ -532,8 +547,7 @@ function parseTextToReview(rawText, defaultDate) {
     return;
   }
   const dateStr = defaultDate || (el('mDate') && el('mDate').value) || getOffsetDateStr(0);
-  const parts = rawText.split(/?
-|,|;/).map(p => p.trim()).filter(Boolean);
+  const parts = rawText.split(/[\r\n,;]+/).map(p => p.trim()).filter(Boolean);
   const items = [];
 
   for (const line of parts) {
@@ -694,8 +708,7 @@ function initVoice() {
   };
   rec.onresult = e => {
     const transcript = e.results[0][0].transcript;
-    el('voiceText').value = (el('voiceText').value ? el('voiceText').value + '
-' : '') + transcript;
+    el('voiceText').value = (el('voiceText').value ? el('voiceText').value + '\n' : '') + transcript;
     el('statusMsg').textContent = 'Đã chuyển giọng nói thành chữ. Bấm "Tách khoản chi" để xem lại.';
   };
   rec.onerror = e => {
@@ -719,8 +732,9 @@ function escapeHtml(s) {
 function render() {
   const now = new Date();
   const fallbackMonth = now.getFullYear() + '-' + pad(now.getMonth() + 1);
-  const month = (el('monthPicker') && el('monthPicker').value) || fallbackMonth;
-  if (el('monthPicker') && !el('monthPicker').value) el('monthPicker').value = fallbackMonth;
+  let month = (el('monthPicker') && el('monthPicker').value) || fallbackMonth;
+  if (!/^\d{4}-\d{2}$/.test(month)) month = fallbackMonth;
+  if (el('monthPicker') && !el('monthPicker').value) el('monthPicker').value = month;
 
   const monthItems = data.filter(x => (x.date || '').startsWith(month));
   const monthTotal = monthItems.reduce((s, x) => s + Number(x.amount || 0), 0);
@@ -796,8 +810,7 @@ function exportJSON() {
 function exportCSV() {
   const rows = [['Ngay', 'Noi dung', 'Danh muc', 'So tien']];
   data.forEach(x => rows.push([x.date, '"' + String(x.note).replace(/"/g, '""') + '"', x.category, x.amount]));
-  downloadFile('﻿' + rows.map(r => r.join(',')).join('
-'), 'chi-tieu-b-thuy-' + getOffsetDateStr(0) + '.csv', 'text/csv;charset=utf-8;');
+  downloadFile('\uFEFF' + rows.map(r => r.join(',')).join('\n'), 'chi-tieu-b-thuy-' + getOffsetDateStr(0) + '.csv', 'text/csv;charset=utf-8;');
 }
 function importJSON(e) {
   const file = e.target.files && e.target.files[0];
@@ -821,6 +834,7 @@ function importJSON(e) {
 try {
   init();
 } catch (err) {
+  syncMonthPicker();
   if (el('statusMsg')) el('statusMsg').textContent = 'Lỗi khởi tạo: ' + (err && err.message ? err.message : err);
 }
 </script>
