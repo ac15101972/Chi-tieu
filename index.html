@@ -397,7 +397,7 @@
       <p class="hint">Dữ liệu lưu an toàn trên máy (localStorage). Nên thỉnh thoảng bấm Tải JSON sao lưu.</p>
     </div>
     <div id="appVersionFooter" style="text-align:center; font-size:11px; color:var(--muted); margin:18px 0 6px; padding:6px 10px; border-radius:10px; background:rgba(255,255,255,0.65);">
-      Phiên bản: <b>v13 (6-bg-avatar-13)</b> · SW: <span id="swVersionLabel">chi-tieu-b-thuy-v6-bg-avatar-13</span>
+      Phiên bản: <b>v15 (6-bg-avatar-15)</b> · SW: <span id="swVersionLabel">chi-tieu-b-thuy-v6-bg-avatar-15</span>
     </div>
   </div>
 
@@ -420,6 +420,10 @@ function getOffsetDateStr(daysAgo) {
   const d = new Date();
   d.setDate(d.getDate() - daysAgo);
   return toDateStr(d);
+}
+function formatGroupedNumber(n) {
+  const num = Math.round(Number(n) || 0);
+  return String(num).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 }
 function formatVND(n) {
   return Math.round(Number(n) || 0).toLocaleString('vi-VN') + ' đ';
@@ -532,10 +536,10 @@ function init() {
   initBgAlpha();
   render();
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('./sw.js?v=6-bg-avatar-13').then(reg => {
+    navigator.serviceWorker.register('./sw.js?v=6-bg-avatar-15').then(reg => {
       const active = reg.active || reg.installing || reg.waiting;
       if (active && el('swVersionLabel')) {
-        el('swVersionLabel').textContent = active.scriptURL.split('?')[1] || 'v13';
+        el('swVersionLabel').textContent = active.scriptURL.split('?')[1] || 'v15';
       }
     }).catch(() => {});
   }
@@ -862,7 +866,7 @@ function renderReview() {
   el('reviewList').innerHTML = pendingItems.map((it, idx) => (
     '<div class="review-item">' +
       '<input type="text" value="' + escapeHtml(it.note) + '" onchange="pendingItems[' + idx + '].note=this.value" placeholder="Tên món" />' +
-      '<input type="number" value="' + it.amount + '" onchange="pendingItems[' + idx + '].amount=Number(this.value)" inputmode="numeric" />' +
+      '<input type="text" value="' + formatGroupedNumber(it.amount) + '" oninput="this.value=this.value.replace(/[^\d]/g,\'\').replace(/\\B(?=(\\d{3})+(?!\\d))/g,\' \')" onchange="pendingItems[' + idx + '].amount=Number(String(this.value).replace(/\s+/g,\'\'))||0" inputmode="numeric" />' +
       '<button class="del-btn" type="button" onclick="removeReview(' + idx + ')">✕</button>' +
       '<div class="review-meta">' +
         '<select onchange="pendingItems[' + idx + '].category=this.value">' +

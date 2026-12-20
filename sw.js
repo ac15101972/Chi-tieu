@@ -1,4 +1,4 @@
-const CACHE_NAME = 'chi-tieu-b-thuy-v6-bg-avatar-13';
+const CACHE_NAME = 'chi-tieu-b-thuy-v6-bg-avatar-15';
 const ASSETS = [
   './',
   './index.html',
