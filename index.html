@@ -397,7 +397,7 @@
       <p class="hint">Dữ liệu lưu an toàn trên máy (localStorage). Nên thỉnh thoảng bấm Tải JSON sao lưu.</p>
     </div>
     <div id="appVersionFooter" style="text-align:center; font-size:11px; color:var(--muted); margin:18px 0 6px; padding:6px 10px; border-radius:10px; background:rgba(255,255,255,0.65);">
-      Phiên bản: <b>v9 (6-bg-avatar-9)</b> · SW: <span id="swVersionLabel">chi-tieu-b-thuy-v6-bg-avatar-9</span>
+      Phiên bản: <b>v10 (6-bg-avatar-10)</b> · SW: <span id="swVersionLabel">chi-tieu-b-thuy-v6-bg-avatar-10</span>
     </div>
   </div>
 
@@ -532,10 +532,10 @@ function init() {
   initBgAlpha();
   render();
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('./sw.js?v=6-bg-avatar-9').then(reg => {
+    navigator.serviceWorker.register('./sw.js?v=6-bg-avatar-10').then(reg => {
       const active = reg.active || reg.installing || reg.waiting;
       if (active && el('swVersionLabel')) {
-        el('swVersionLabel').textContent = active.scriptURL.split('?')[1] || 'v9';
+        el('swVersionLabel').textContent = active.scriptURL.split('?')[1] || 'v10';
       }
     }).catch(() => {});
   }
@@ -609,7 +609,7 @@ function parseMoneyToken(str) {
 }
 
 function splitInlineExpenses(line) {
-  const moneyRegex = /(\d+\s*(?:triệu|tr)\s*\d*|\d+(?:[.,]\d+)?\s*(?:k|nghìn|ngàn)|\d{1,3}(?:[.,]\d{3})+|\d{4,})\s*(?:đ|₫|vnd)?/gi;
+  const moneyRegex = /(\d+(?:[.,]\d+)?\s*(?:triệu|tr)\s*\d*|\d+(?:[.,]\d+)?\s*(?:k|nghìn|ngàn)|\d{1,3}(?:[.,]\d{3})+|\d{4,})\s*(?:đ|₫|vnd)?/gi;
   const matches = [];
   let m;
   while ((m = moneyRegex.exec(line)) !== null) {
@@ -650,7 +650,7 @@ function parseTextToReview(rawText, defaultDate) {
     if (/^(cảm ơn|thank|hóa đơn|hoa don|địa chỉ|sđt|tel|ngày|ngay|thu ngân|giờ|mst|mã số|tiền khách|tiền thối|tổng cộng|thanh toán|tạm tính)/i.test(line)) {
       continue;
     }
-    const moneyMatch = line.match(/(\d+\s*(?:triệu|tr)\s*\d*|\d+(?:[.,]\d+)?\s*(?:k|nghìn|ngàn)|\d{1,3}(?:[.,]\d{3})+|\d{4,})\s*(?:đ|₫|vnd)?/i);
+    const moneyMatch = line.match(/(\d+(?:[.,]\d+)?\s*(?:triệu|tr)\s*\d*|\d+(?:[.,]\d+)?\s*(?:k|nghìn|ngàn)|\d{1,3}(?:[.,]\d{3})+|\d{4,})\s*(?:đ|₫|vnd)?/i);
     if (moneyMatch) {
       const amount = parseMoneyToken(moneyMatch[0]);
       if (amount >= 1000 && amount <= 500000000) {
