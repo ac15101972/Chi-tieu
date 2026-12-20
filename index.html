@@ -447,7 +447,7 @@ function saveData() {
 function guessCategory(text) {
   const t = String(text || '').toLowerCase();
   if (/(ăn|cơm|phở|bún|bánh|bánh canh|bánh mì|bánh bao|bánh cuốn|bánh ướt|bánh bèo|bánh xèo|hủ tiếu|miến|nui|xôi|cháo|bò kho|mì cay|mì quảng|cao lầu|súp|cafe|cà phê|cà-phê|bạc xỉu|trà|trà sữa|trà đào|trà tắc|trà đá|nước|sinh tố|nước ép|nước mía|nước dừa|nước ngọt|soda|matcha|sữa đậu nành|sữa hạt|sáng|trưa|tối|ăn vặt|nhậu|lẩu|nướng|quán|bò|gà|heo|cá|mực|tôm|cua|ốc|chả|nem|buffet|ship đồ ăn|grabfood|shopeefood)/.test(t)) return 'Ăn uống';
-  if (/(xăng|đổ xăng|grab|be|xanh sm|taxi|xe|gửi xe|giữ xe|vá|vá xe|rửa xe|nhớt|thay nhớt|lốp|bảo dưỡng|bus|xe buýt|vé xe|cao tốc|phí cầu đường|sạc xe|điện xe)/.test(t)) return 'Đi lại / Xăng xe';
+  if (/(xăng|đổ xăng|grab|be|xanh sm|taxi|xe|gửi xe|giữ xe|vá|vá xe|rửa xe|nhớt|thay nhớt|lốp|bảo dưỡng|bus|xe buýt|vé xe|vé máy bay|máy bay|vé tàu|cao tốc|phí cầu đường|sạc xe|điện xe)/.test(t)) return 'Đi lại / Xăng xe';
   if (/(chợ|siêu thị|bách hóa|winmart|coop|go|emart|aeon|rau|củ|quả|trái cây|thịt|trứng|sữa|sữa tươi|yến mạch|gạo|mì|gia vị|dầu ăn|nước mắm|nước tương|đồ khô|thực phẩm)/.test(t)) return 'Chợ / Siêu thị';
   if (/(điện|tiền điện|evn|nước|tiền nước|cấp nước|internet|wifi|mạng|vnpt|viettel|fpt|điện thoại|4g|5g|sim|gas|bình gas|rác|vệ sinh|phí quản lý|chung cư|thang máy)/.test(t)) return 'Điện / Nước / Net';
   if (/(thuốc|nhà thuốc|pharmacity|long châu|an khang|khám|bác sĩ|bệnh viện|phòng khám|y tế|xét nghiệm|nha khoa|vitamin|thực phẩm chức năng|khẩu trang|dầu gió)/.test(t)) return 'Sức khỏe / Thuốc';
@@ -530,7 +530,7 @@ function init() {
   initBgAlpha();
   render();
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('./sw.js?v=6-bg-avatar-8').catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=6-bg-avatar-9').catch(() => {});
   }
 }
 
@@ -570,6 +570,11 @@ function addManual() {
 
 function parseMoneyToken(str) {
   const s = String(str || '').toLowerCase().trim();
+  const mTriDec = s.match(/(\d+)[.,](\d+)\s*(triệu|tr)/);
+  if (mTriDec) {
+    const val = parseFloat(mTriDec[1] + '.' + mTriDec[2]);
+    return Math.round(val * 1000000);
+  }
   const mTri = s.match(/(\d+)\s*(triệu|tr)\s*(\d+)?/);
   if (mTri) {
     let base = parseInt(mTri[1], 10) * 1000000;
