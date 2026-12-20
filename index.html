@@ -375,7 +375,13 @@
         <span>Lịch sử tháng</span>
         <button class="btn btn-outline btn-sm" id="showAllMonthBtn" type="button" onclick="clearDayFilter()" style="display:none;">Xem cả tháng</button>
       </h2>
-      <div id="historyList"></div>
+      <div id="historyFilterBar" style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:10px;">
+              <label for="historyDateFilter" style="font-size:12px; color:var(--muted);">Chọn ngày:</label>
+              <input type="date" id="historyDateFilter" onchange="setHistoryDateFilter(this.value)" style="padding:6px 8px; font-size:12px; border:1px solid var(--border); border-radius:8px; background:#fff;" />
+              <button type="button" class="btn btn-outline" onclick="setHistoryDateFilter('')" style="padding:6px 10px; font-size:12px;">Tất cả ngày</button>
+              <span id="historyFilterSummary" style="font-size:12px; color:var(--muted); margin-left:auto;"></span>
+            </div>
+            <div id="historyList"></div>
     </div>
 
     <div class="card">
@@ -397,7 +403,7 @@
       <p class="hint">Dữ liệu lưu an toàn trên máy (localStorage). Nên thỉnh thoảng bấm Tải JSON sao lưu.</p>
     </div>
     <div id="appVersionFooter" style="text-align:center; font-size:11px; color:var(--muted); margin:18px 0 6px; padding:6px 10px; border-radius:10px; background:rgba(255,255,255,0.65);">
-      Phiên bản: <b>v15 (6-bg-avatar-15)</b> · SW: <span id="swVersionLabel">chi-tieu-b-thuy-v6-bg-avatar-15</span>
+      Phiên bản: <b>v15-date (6-bg-avatar-15d)</b> · SW: <span id="swVersionLabel">chi-tieu-b-thuy-v6-bg-avatar-15d</span>
     </div>
   </div>
 
@@ -407,6 +413,17 @@ const CATEGORIES = ['Ăn uống', 'Đi lại / Xăng xe', 'Chợ / Siêu thị',
 
 let data = [];
 let pendingItems = [];
+let historySelectedDate = '';
+
+function setHistoryDateFilter(val) {
+  historySelectedDate = val || '';
+  const dateInp = el('historyDateFilter');
+  if (dateInp && dateInp.value !== historySelectedDate) {
+    dateInp.value = historySelectedDate;
+  }
+  render();
+}
+
 let activeQuickDayOffset = 0;
 let filterBySelectedDay = false;
 
@@ -536,10 +553,10 @@ function init() {
   initBgAlpha();
   render();
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('./sw.js?v=6-bg-avatar-15').then(reg => {
+    navigator.serviceWorker.register('./sw.js?v=6-bg-avatar-15d').then(reg => {
       const active = reg.active || reg.installing || reg.waiting;
       if (active && el('swVersionLabel')) {
-        el('swVersionLabel').textContent = active.scriptURL.split('?')[1] || 'v15';
+        el('swVersionLabel').textContent = active.scriptURL.split('?')[1] || 'v15-date';
       }
     }).catch(() => {});
   }
@@ -1005,7 +1022,7 @@ function render() {
   if (el('showAllMonthBtn')) el('showAllMonthBtn').style.display = filterBySelectedDay ? 'inline-block' : 'none';
   const listItems = filterBySelectedDay ? data.filter(x => x.date === selectedDate) : monthItems;
   const grouped = {};
-  for (const x of listItems) {
+  for (const x of (historySelectedDate ? listItems.filter(t => t.date === historySelectedDate) : listItems)) {
     (grouped[x.date] = grouped[x.date] || []).push(x);
   }
   const dates = Object.keys(grouped).sort((a, b) => b.localeCompare(a));
