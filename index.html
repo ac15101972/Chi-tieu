@@ -48,7 +48,7 @@
       margin-bottom: 14px;
       font-size: 14px;
     }
-    .month-row input[type="month"] {
+    .month-row input[type="month"], .month-row input[type="text"] {
       background: rgba(255,255,255,0.18);
       border: 1px solid rgba(255,255,255,0.4);
       color: #fff;
@@ -56,6 +56,8 @@
       border-radius: 10px;
       font-size: 14px;
       font-weight: 600;
+      width: auto;
+      min-width: 140px;
     }
     .stats {
       display: grid;
@@ -358,10 +360,10 @@
   </div>
 
 <script>
-const STORAGE_KEY = 'chi_tieu_b_thuy_v5';
+const STORAGE_KEY = 'chi_tieu_b_thuy_v6';
 const CATEGORIES = ['Ăn uống', 'Đi lại / Xăng xe', 'Chợ / Siêu thị', 'Điện / Nước / Net', 'Sức khỏe / Thuốc', 'Mua sắm', 'Khác'];
 
-let data = loadData();
+let data = [];
 let pendingItems = [];
 let activeQuickDayOffset = 0;
 let filterBySelectedDay = false;
@@ -387,11 +389,12 @@ function formatDateVN(iso) {
 }
 function loadData() {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) return JSON.parse(raw);
-    for (const k of ['chi_tieu_b_thuy_v4', 'chi_tieu_b_thuy_v2']) {
-      const legacy = localStorage.getItem(k);
-      if (legacy) return JSON.parse(legacy);
+    for (const k of [STORAGE_KEY, 'chi_tieu_b_thuy_v5', 'chi_tieu_b_thuy_v4', 'chi_tieu_b_thuy_v2']) {
+      const raw = localStorage.getItem(k);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) return parsed;
+      }
     }
     return [];
   } catch (e) { return []; }
@@ -412,31 +415,32 @@ function guessCategory(text) {
   return 'Khác';
 }
 
-function syncMonthPicker() {
+function syncDates() {
   const now = new Date();
   const currentMonth = now.getFullYear() + '-' + pad(now.getMonth() + 1);
   const currentDay = toDateStr(now);
   const mp = el('monthPicker');
   if (mp) {
-    mp.setAttribute('value', currentMonth);
-    mp.value = currentMonth;
+    if (!mp.value || !/^\d{4}-\d{2}$/.test(mp.value)) {
+      mp.value = currentMonth;
+    }
     if (!mp.value) {
-      mp.type = 'text';
+      try { mp.type = 'text'; } catch (e) {}
       mp.value = currentMonth;
     }
   }
-  if (el('mDate') && !el('mDate').value) el('mDate').value = currentDay;
+  const md = el('mDate');
+  if (md && (!md.value || !/^\d{4}-\d{2}-\d{2}$/.test(md.value))) {
+    md.value = currentDay;
+  }
 }
 
 function init() {
-  const now = new Date();
-  const currentDay = toDateStr(now);
-
+  data = loadData();
   if (el('mCategory')) {
     el('mCategory').innerHTML = CATEGORIES.map(c => '<option value="' + c + '">' + c + '</option>').join('');
   }
-  syncMonthPicker();
-  if (el('mDate')) el('mDate').value = currentDay;
+  syncDates();
 
   if (el('monthPicker')) {
     el('monthPicker').addEventListener('change', () => {
@@ -478,7 +482,7 @@ function init() {
   initVoice();
   render();
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('./sw.js?v=5').catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=6').catch(() => {});
   }
 }
 
@@ -503,7 +507,7 @@ function addManual() {
   const note = el('mNote').value.trim();
   const amount = Number(el('mAmount').value);
   const category = el('mCategory').value;
-  const date = el('mDate').value || getOffsetDateStr(0);
+  const date = (el('mDate') && el('mDate').value) || getOffsetDateStr(0);
   if (!note || !amount || amount <= 0) {
     el('statusMsg').textContent = 'Vui lòng nhập nội dung và số tiền hợp lệ.';
     return;
@@ -573,11 +577,12 @@ function parseTextToReview(rawText, defaultDate) {
     return;
   }
   const dateStr = defaultDate || (el('mDate') && el('mDate').value) || getOffsetDateStr(0);
-  const rawLines = rawText.split(/[
-,;]+/).map(p => p.trim()).filter(Boolean);
+  const rawLines = rawText.split(/\r?\n|,|;/).map(p => p.trim()).filter(Boolean);
   const parts = [];
   for (const rl of rawLines) {
-    parts.push(...splitInlineExpenses(rl));
+    for (const chunk of splitInlineExpenses(rl)) {
+      parts.push(chunk);
+    }
   }
   const items = [];
 
@@ -637,12 +642,10 @@ async function handleBillImage(e) {
     el('statusMsg').textContent = 'Chưa chọn ảnh bill.';
     return;
   }
-
   if (typeof Tesseract === 'undefined') {
     el('statusMsg').textContent = 'Thư viện đọc chữ OCR chưa tải xong (kiểm tra mạng hoặc thử lại).';
     return;
   }
-
   const ocrBtn = el('ocrBtn');
   const prog = el('ocrProgress');
   ocrBtn.disabled = true;
@@ -707,7 +710,7 @@ function removeReview(idx) {
 
 function saveReviewItems() {
   const valid = pendingItems.filter(it => it.note && it.note.trim() && Number(it.amount) > 0);
-  valid.forEach(it => {
+  for (const it of valid) {
     data.push({
       id: Date.now() + Math.random(),
       date: it.date || getOffsetDateStr(0),
@@ -715,7 +718,7 @@ function saveReviewItems() {
       amount: Number(it.amount),
       category: it.category || 'Khác'
     });
-  });
+  }
   saveData();
   pendingItems = [];
   el('reviewCard').style.display = 'none';
@@ -765,8 +768,7 @@ function initVoice() {
   };
   rec.onresult = e => {
     const transcript = e.results[0][0].transcript;
-    el('voiceText').value = (el('voiceText').value ? el('voiceText').value + '
-' : '') + transcript;
+    el('voiceText').value = (el('voiceText').value ? el('voiceText').value + '\n' : '') + transcript;
     el('statusMsg').textContent = 'Đã chuyển giọng nói thành chữ. Bấm "Tách khoản chi" để xem lại.';
   };
   rec.onerror = e => {
@@ -788,55 +790,62 @@ function escapeHtml(s) {
 }
 
 function render() {
+  syncDates();
   const now = new Date();
   const fallbackMonth = now.getFullYear() + '-' + pad(now.getMonth() + 1);
-  let month = (el('monthPicker') && el('monthPicker').value) || fallbackMonth;
-  if (!/^\d{4}-\d{2}$/.test(month)) month = fallbackMonth;
-  if (el('monthPicker') && !el('monthPicker').value) el('monthPicker').value = month;
+  const month = (el('monthPicker') && el('monthPicker').value) || fallbackMonth;
 
   const monthItems = data.filter(x => (x.date || '').startsWith(month));
   const monthTotal = monthItems.reduce((s, x) => s + Number(x.amount || 0), 0);
-  el('monthTotal').textContent = formatVND(monthTotal);
+  if (el('monthTotal')) el('monthTotal').textContent = formatVND(monthTotal);
 
   const selectedDate = getOffsetDateStr(activeQuickDayOffset);
   const labelMap = { 0: 'Hôm nay', 1: 'Hôm qua', 2: 'Hôm kia' };
-  el('selectedDayLabel').textContent = labelMap[activeQuickDayOffset] + ' (' + formatDateVN(selectedDate).slice(0, 5) + ')';
+  if (el('selectedDayLabel')) el('selectedDayLabel').textContent = labelMap[activeQuickDayOffset] + ' (' + formatDateVN(selectedDate).slice(0, 5) + ')';
   const dayTotal = data.filter(x => x.date === selectedDate).reduce((s, x) => s + Number(x.amount || 0), 0);
-  el('selectedDayTotal').textContent = formatVND(dayTotal);
+  if (el('selectedDayTotal')) el('selectedDayTotal').textContent = formatVND(dayTotal);
 
   const catMap = {};
-  monthItems.forEach(x => { catMap[x.category] = (catMap[x.category] || 0) + Number(x.amount || 0); });
+  for (const x of monthItems) {
+    catMap[x.category] = (catMap[x.category] || 0) + Number(x.amount || 0);
+  }
   const catKeys = Object.keys(catMap).sort((a, b) => catMap[b] - catMap[a]);
-  el('catSummary').innerHTML = catKeys.length
-    ? catKeys.map(k => '<div class="cat-row"><span>' + escapeHtml(k) + '</span><b>' + formatVND(catMap[k]) + '</b></div>').join('')
-    : '<div class="empty">Chưa có dữ liệu trong tháng này.</div>';
+  if (el('catSummary')) {
+    el('catSummary').innerHTML = catKeys.length
+      ? catKeys.map(k => '<div class="cat-row"><span>' + escapeHtml(k) + '</span><b>' + formatVND(catMap[k]) + '</b></div>').join('')
+      : '<div class="empty">Chưa có dữ liệu trong tháng này.</div>';
+  }
 
-  el('showAllMonthBtn').style.display = filterBySelectedDay ? 'inline-block' : 'none';
+  if (el('showAllMonthBtn')) el('showAllMonthBtn').style.display = filterBySelectedDay ? 'inline-block' : 'none';
   const listItems = filterBySelectedDay ? data.filter(x => x.date === selectedDate) : monthItems;
   const grouped = {};
-  listItems.forEach(x => { (grouped[x.date] = grouped[x.date] || []).push(x); });
+  for (const x of listItems) {
+    (grouped[x.date] = grouped[x.date] || []).push(x);
+  }
   const dates = Object.keys(grouped).sort((a, b) => b.localeCompare(a));
 
-  el('historyList').innerHTML = dates.length
-    ? dates.map(d => {
-        const sum = grouped[d].reduce((s, x) => s + Number(x.amount || 0), 0);
-        return (
-          '<div class="day-group">' +
-            '<div class="day-header"><span>' + formatDateVN(d) + '</span><span>' + formatVND(sum) + '</span></div>' +
-            grouped[d].map(x => (
-              '<div class="tx-item">' +
-                '<div class="tx-left">' +
-                  '<div>' + escapeHtml(x.note) + '</div>' +
-                  '<div class="tx-cat">' + escapeHtml(x.category) + '</div>' +
-                '</div>' +
-                '<div class="tx-amt">' + formatVND(x.amount) + '</div>' +
-                '<button class="del-btn" type="button" style="padding:4px 7px; font-size:11px;" onclick="deleteTx(' + x.id + ')">✕</button>' +
-              '</div>'
-            )).join('') +
-          '</div>'
-        );
-      }).join('')
-    : '<div class="empty">Chưa có khoản chi nào.</div>';
+  if (el('historyList')) {
+    el('historyList').innerHTML = dates.length
+      ? dates.map(d => {
+          const sum = grouped[d].reduce((s, x) => s + Number(x.amount || 0), 0);
+          return (
+            '<div class="day-group">' +
+              '<div class="day-header"><span>' + formatDateVN(d) + '</span><span>' + formatVND(sum) + '</span></div>' +
+              grouped[d].map(x => (
+                '<div class="tx-item">' +
+                  '<div class="tx-left">' +
+                    '<div>' + escapeHtml(x.note) + '</div>' +
+                    '<div class="tx-cat">' + escapeHtml(x.category) + '</div>' +
+                  '</div>' +
+                  '<div class="tx-amt">' + formatVND(x.amount) + '</div>' +
+                  '<button class="del-btn" type="button" style="padding:4px 7px; font-size:11px;" onclick="deleteTx(' + x.id + ')">✕</button>' +
+                '</div>'
+              )).join('') +
+            '</div>'
+          );
+        }).join('')
+      : '<div class="empty">Chưa có khoản chi nào.</div>';
+  }
 
   const months = [];
   for (let i = 11; i >= 0; i--) {
@@ -846,12 +855,14 @@ function render() {
     months.push({ lbl: 'T' + (dt.getMonth() + 1), sum });
   }
   const maxVal = Math.max(...months.map(m => m.sum), 1);
-  el('trendChart').innerHTML = months.map(m => (
-    '<div class="bar-col" title="' + m.lbl + ': ' + formatVND(m.sum) + '">' +
-      '<div class="bar" style="height:' + Math.round((m.sum / maxVal) * 85) + '%"></div>' +
-      '<div class="bar-lbl">' + m.lbl + '</div>' +
-    '</div>'
-  )).join('');
+  if (el('trendChart')) {
+    el('trendChart').innerHTML = months.map(m => (
+      '<div class="bar-col" title="' + m.lbl + ': ' + formatVND(m.sum) + '">' +
+        '<div class="bar" style="height:' + Math.round((m.sum / maxVal) * 85) + '%"></div>' +
+        '<div class="bar-lbl">' + m.lbl + '</div>' +
+      '</div>'
+    )).join('');
+  }
 }
 
 function downloadFile(content, filename, mime) {
@@ -867,9 +878,8 @@ function exportJSON() {
 }
 function exportCSV() {
   const rows = [['Ngay', 'Noi dung', 'Danh muc', 'So tien']];
-  data.forEach(x => rows.push([x.date, '"' + String(x.note).replace(/"/g, '""') + '"', x.category, x.amount]));
-  downloadFile('﻿' + rows.map(r => r.join(',')).join('
-'), 'chi-tieu-b-thuy-' + getOffsetDateStr(0) + '.csv', 'text/csv;charset=utf-8;');
+  for (const x of data) rows.push([x.date, '"' + String(x.note).replace(/"/g, '""') + '"', x.category, x.amount]);
+  downloadFile('\uFEFF' + rows.map(r => r.join(',')).join('\n'), 'chi-tieu-b-thuy-' + getOffsetDateStr(0) + '.csv', 'text/csv;charset=utf-8;');
 }
 function importJSON(e) {
   const file = e.target.files && e.target.files[0];
@@ -893,7 +903,7 @@ function importJSON(e) {
 try {
   init();
 } catch (err) {
-  syncMonthPicker();
+  syncDates();
   if (el('statusMsg')) el('statusMsg').textContent = 'Lỗi khởi tạo: ' + (err && err.message ? err.message : err);
 }
 </script>
